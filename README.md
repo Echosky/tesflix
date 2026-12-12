@@ -16,6 +16,29 @@ with a home page of car apps and an Unraid side that converts media for it on NV
 - **Server** (Unraid): NVENC conversion in `lscr.io/linuxserver/ffmpeg`, a request queue with an
   optional GPU hand-off (pause another GPU job while converting, resume it afterwards).
 
+![Scrolling through Tesflix](docs/en/tesflix-scroll.gif)
+
+| | |
+|---|---|
+| ![Tesflix](docs/en/tesflix.png) | ![Show page](docs/en/show.png) |
+| ![Player](docs/en/player.png) | ![Episodes in the player](docs/en/player-episodes.png) |
+| ![Request](docs/en/request.png) | ![Home page](docs/en/home.png) |
+
+Screenshots use the demo library: every title, description and picture is invented.
+
+**Language:** this is the English edition (`eng` branch). The Russian edition, with Russian news
+sources on the home page, is on the `rus` branch.
+
+## Try it without a car
+
+```sh
+pip install pillow                 # ffmpeg is optional (sample video for the player)
+python demo/make_demo.py en        # invented library, artwork and catalogue in demo/site-en/
+python demo/serve.py en            # http://localhost:8080/
+```
+
+`node demo/capture.mjs en 8080` retakes the screenshots and the animation above (needs Edge or Chrome).
+
 ## Layout
 
 | Path | Runs on | What |
@@ -26,6 +49,8 @@ with a home page of car apps and an Unraid side that converts media for it on NV
 | `run.sh`, `worker.sh`, `pop.sh`, `probe.sh`, `common.sh` | server | batch conversion pipeline |
 | `add.ps1`, `pc.sh`, `meta.py`, `webapp/server.js` | PC | queue titles, PC-side encoding, metadata, local test server |
 | `webapp/` | router | the web apps |
+| `demo/` | PC | demo library, demo server, screenshot capture |
+| `i18n/ru.py` | — | turns the English pages into the Russian edition |
 
 ## Setup
 

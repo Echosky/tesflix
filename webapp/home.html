@@ -182,10 +182,11 @@ const CATALOG = [
   { id: 'copilot', name: SITE.copilotName || 'Copilot', sub: 'Drive assistant', href: SITE.copilotUrl, newTab: true,
     accent: '#4fc3f7', hero: { bg: 'linear-gradient(135deg,#0f2027,#203a43 50%,#2c5364)', svg: ROAD_SVG, text: (SITE.copilotName || 'Copilot').toUpperCase(), color: '#4fc3f7', size: 28, tag: 'Drive Assistant' },
     icon: { text: '17', bg: '#4fc3f7', color: '#0f2027' } },
- name: 'readeck ra_full', sub: 'Saved articles, read aloud', href: SITE.readeckUrl, newTab: true,
+  { id: 'readeck', name: 'readeck ra_full', sub: 'Saved articles, read aloud', href: SITE.readeckUrl, newTab: true,
     accent: '#1ea0b4', hero: { bg: '#fff', img: 'readeck.png', imgH: '32%' },
     icon: { text: 'R', bg: '#064c5c', color: '#7fd8e6' } },
-];
+].filter(a => !('href' in a) || a.href);   // cards without a configured address are hidden
+const DEFAULT_ORDER = ['plex', 'tesflix', 'bbg-us', 'bbg-phx', 'copilot', 'readeck'];
 
 // Persistence
 function loadJSON(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
@@ -211,12 +212,12 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 function iconHtml(a) {
   const i = a.icon || {};
   const style = `background:${esc(i.bg || '#333')};color:${esc(i.color || '#fff')};${i.pad ? `padding:${i.pad}px;` : ''}`;
-  return `<div class="card-icon" style="${style}">${i.img ? `<img src="${esc(i.img)}" alt="">` : esc(i.text || '')}</div>`;
+  return `<div class="card-icon" style="${style}">${i.img ? `<img src="${esc(i.img)}" alt="" onerror="this.replaceWith(${esc(JSON.stringify(i.text || a.name.slice(0, 1)))})">` : esc(i.text || '')}</div>`;
 }
 function heroHtml(a) {
   const h = a.hero || {};
   let inner = h.badge ? `<div class="live-badge">&#9679; LIVE</div><div class="live-name">${esc(a.name)}</div>` : '';
-  if (h.img) inner += `<img src="${esc(h.img)}" style="height:${esc(h.imgH || '50%')}" alt="${esc(a.name)}">`;
+  if (h.img) inner += `<img src="${esc(h.img)}" style="height:${esc(h.imgH || '50%')}" alt="${esc(a.name)}" onerror="this.outerHTML='<div class=&quot;hero-logo&quot;><div class=&quot;logo-text&quot; style=&quot;color:${esc(a.accent || '#fff')}&quot;>'+this.alt.toUpperCase()+'</div></div>'">`;
   else inner += `<div class="hero-logo">${h.svg || ''}<div class="logo-text" style="color:${esc(h.color || '#fff')};${h.size ? `font-size:${Math.round(h.size * 0.6)}px` : ''}">${esc(h.text || a.name)}</div>${h.tag ? `<div class="logo-sub">${esc(h.tag)}</div>` : ''}</div>`;
   return `<div class="card-img" style="background:${esc(h.bg || '#222')}">${inner}</div>`;
 }

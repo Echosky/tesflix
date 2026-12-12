@@ -271,7 +271,7 @@
     const urg = items.filter(i => i.prio === 'urgent'), reg = items.filter(i => i.prio === 'regular');
     const reach = st.reason === 'unreachable' ? '<b>The tower isn\'t reachable right now.</b> New requests wait in the router and are sent automatically when the car has internet. '
       : '';
-    const gpu = tw ? (tw.transcoding ? 'The tower\'s GPUs are converting your requests now.' : tw.miner === 'on' ? 'The tower is mining. Urgent requests stop it straight away; regular ones go in one daily batch.' : 'The tower\'s GPUs are idle.') : '';
+    const gpu = tw ? (tw.transcoding ? 'The tower\'s GPUs are converting your requests now.' : tw.miner === 'on' ? 'The tower is busy with another GPU job. Urgent requests take the GPUs straight away; regular ones go in one daily batch.' : 'The tower\'s GPUs are idle.') : '';
     body.innerHTML = `<div class="rq-q"><div class="rq-info">${reach}${gpu}${st.phone ? ' Finished files copy to the car over Wi-Fi, not your phone, unless you allow it.' : ''}</div>
       <h3>Urgent</h3>${urg.length ? urg.map(row).join('') : '<div class="rq-empty">Nothing urgent.</div>'}
       <h3>Regular · within 24 hours</h3>${reg.length ? reg.map(row).join('') : '<div class="rq-empty">Nothing waiting.</div>'}</div>`;

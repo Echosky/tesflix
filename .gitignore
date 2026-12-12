@@ -10,3 +10,4 @@ webapp/*.mp4
 webapp/*.jpg
 readeck-queue/
 router-backup*
+demo/site-*/
