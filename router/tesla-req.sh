@@ -15,8 +15,29 @@ KEY=/etc/tesla/tower_key
 S=/root/tesla-req; T=/tmp/tesla-req
 mkdir -p "$S/outbox" "$S/cell" "$T"
 
+# Which address to use for the tower. On its own LAN (home Wi-Fi) talk to it directly: no Tailscale needed,
+# and no WireGuard encryption on the router's CPU for big deliveries. Only when the LAN address is directly
+# reachable (no gateway in between), and only if it answers with the pinned host key: a hotel network that
+# happens to use the same addresses is refused, and Tailscale is used instead. Probed once per uplink (10 min).
+pick_host() {
+	local lan=${TOWER_LAN_IP:-} r c="$T/tower_host" was
+	PICKED=1; HOST=${TOWER_TS_IP:-}
+	[ -n "$lan" ] || return 0
+	r=$(ip route get "$lan" 2>/dev/null | head -1)
+	case "$r" in ""|*" via "*|*" dev tailscale"*) rm -f "$c"; return 0 ;; esac
+	if [ -n "$(find "$c" -mmin -10 2>/dev/null)" ] && [ "$(head -1 "$c")" = "$r" ]; then
+		[ "$(sed -n 2p "$c")" = lan ] && HOST=$lan; return 0
+	fi
+	was=$(sed -n 2p "$c" 2>/dev/null)
+	HOST=$lan
+	if TMO=8 tower status >/dev/null 2>&1; then printf '%s\nlan\n' "$r" > "$c"
+	else HOST=${TOWER_TS_IP:-}; printf '%s\nts\n' "$r" > "$c"; fi
+	[ "$(sed -n 2p "$c")" = "$was" ] || logger -t tesla "tower via $(sed -n 2p "$c" | sed 's/ts/Tailscale/;s/lan/home LAN/')"
+}
+
 # run the tower API: tower <command...>  (stdin passes through); gives up after $TMO seconds
 tower() {
+	[ -n "${PICKED:-}" ] || pick_host
 	local tmo=${TMO:-20} p w rc
 	exec 3<&0   # a background job gets /dev/null as input unless told otherwise
 	dbclient -i "$KEY" -p "$PORT" -K 15 -I 120 "root@$HOST" "$*" <&3 &
