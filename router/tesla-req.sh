@@ -24,13 +24,17 @@ mkdir -p "$S/outbox" "$S/cell" "$T"
 #   4. the tower answers SSH with the host key pinned for it (cryptographic; the other three can be faked)
 # Only then is a route rule added that sends TOWER_LAN_IP straight out of the Wi-Fi (Tailscale's table would
 # otherwise carry it); the rule is removed as soon as any check fails. Re-checked per uplink, cached 10 min.
-RULE_PRIO=5200
+RULE_PRIO=5200; RT=100   # route table 100 holds one route: the tower, out of the verified Wi-Fi device
 home_rule() {   # home_rule add|del
-	local lan=${TOWER_LAN_IP:-}
+	local lan=${TOWER_LAN_IP:-} dev
 	[ -n "$lan" ] || return 0
-	ip rule del to "$lan/32" lookup main priority $RULE_PRIO 2>/dev/null
-	[ "$1" = add ] && ip rule add to "$lan/32" lookup main priority $RULE_PRIO
-	return 0
+	ip rule del to "$lan/32" lookup $RT priority $RULE_PRIO 2>/dev/null
+	ip rule del to "$lan/32" lookup main priority $RULE_PRIO 2>/dev/null   # rule from an older version
+	ip route flush table $RT 2>/dev/null
+	[ "$1" = add ] || return 0
+	# pinned to the Wi-Fi device: an Ethernet uplink (a Starlink router) may use the same 192.168.1.0/24
+	dev=$(ifstatus trm_wwan 2>/dev/null | jsonfilter -q -e '@.l3_device')
+	ip route add "$lan" dev "$dev" table $RT && ip rule add to "$lan/32" lookup $RT priority $RULE_PRIO
 }
 mac_of() {   # mac_of IP DEV: ask on DEV itself, never through a gateway
 	ping -c1 -W1 -I "$2" "$1" >/dev/null 2>&1
@@ -83,6 +87,7 @@ hex() { printf '%s' "$1" | hexdump -ve '1/1 "%02x"'; }
 # phone hotspot uplink? (iPhone hotspots hand out 172.20.10.x; names give the others away)
 on_phone() {
 	local st ip
+	[ "$(cat /tmp/tesla-wan/active 2>/dev/null)" = starlink ] && return 1   # Ethernet uplink carries the traffic
 	st=$(jsonfilter -q -i /var/run/travelmate/travelmate.runtime.json -e '@.data.station_id')
 	ip=$(ifstatus trm_wwan 2>/dev/null | jsonfilter -q -e '@["ipv4-address"][0].address')
 	case "$ip" in 172.20.10.*) return 0 ;; esac

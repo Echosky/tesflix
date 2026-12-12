@@ -40,6 +40,7 @@ tr -d '\r' < "$(dirname "$0")/router/tesla-req.sh" | "${SSH[@]}" 'mkdir -p /www/
 tr -d '\r' < "$(dirname "$0")/router/tesla-adblock.sh" | "${SSH[@]}" 'cat > /usr/bin/tesla-adblock && chmod 755 /usr/bin/tesla-adblock' && echo "adblock wrapper copied"
 # rpcd service behind Flux's Travel page (router-fix.sh sets permissions and reloads rpcd)
 tr -d '\r' < "$(dirname "$0")/router/tesla-travel.sh" | "${SSH[@]}" 'cat > /usr/libexec/rpcd/tesla.travel' && echo "travel service copied"
+tr -d '\r' < "$(dirname "$0")/router/tesla-wan.sh" | "${SSH[@]}" 'cat > /usr/bin/tesla-wan && chmod 755 /usr/bin/tesla-wan' && echo "uplink switcher copied"
 tr -d '\r' < "$(dirname "$0")/router-fix.sh" | "${SSH[@]}" sh > /tmp/router-fix.log 2>&1 && echo "router config applied" || { echo "router-fix failed:"; tail -20 /tmp/router-fix.log; exit 1; }
 "${SSH[@]}" 'wget -qO- http://127.0.0.1:8080/api/updates' && echo
 

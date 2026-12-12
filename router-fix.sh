@@ -96,6 +96,18 @@ chmod +x /www/tesla-cgi/cgi-bin/*
 if [ -f /www/tesla-cgi/cgi-bin/tesla-req ]; then
   chmod 755 /www/tesla-cgi/cgi-bin/tesla-req; ln -sf /www/tesla-cgi/cgi-bin/tesla-req /usr/bin/tesla-req
   grep -q 'tesla-req sync' /etc/crontabs/root 2>/dev/null || echo '*/5 * * * * /usr/bin/tesla-req sync' >> /etc/crontabs/root
+  # Uplink switcher: Ethernet WAN (e.g. Starlink) first whenever it reaches the internet, else the Wi-Fi uplink.
+  # netifd's own default routes: wan 10, trm_wwan 20; tesla-wan adds the chosen one at metric 1.
+  [ "$(uci -q get network.wan.metric)" = 10 ] || { uci set network.wan.metric=10; uci set network.wan6.metric=10; uci commit network; ubus call network reload; }
+  if [ -x /usr/bin/tesla-wan ]; then
+    cat > /etc/init.d/tesla-wan <<'EOF'
+#!/bin/sh /etc/rc.common
+START=99
+USE_PROCD=1
+start_service() { procd_open_instance; procd_set_param command /usr/bin/tesla-wan; procd_set_param respawn; procd_close_instance; }
+EOF
+    chmod 755 /etc/init.d/tesla-wan; /etc/init.d/tesla-wan enable; /etc/init.d/tesla-wan restart
+  fi
   # Home-LAN shortcut to the tower: tesla-req adds a route rule for TOWER_LAN_IP only after proving the car is
   # home (Wi-Fi name, gateway MAC, tower MAC, host key), and removes it otherwise. Re-check on every uplink change.
   uci -q delete network.lan_first && { uci commit network; ubus call network reload; }   # old always-on rule
