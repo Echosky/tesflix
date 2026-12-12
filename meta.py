@@ -39,7 +39,7 @@ def norm(title):
     """'Matchbox - The Movie' and 'Matchbox the Movie' -> 'matchboxmovie'."""
     t = title.lower().replace("&", "and")
     t = re.sub(r"\b(the|a|an)\b", "", t)
-    return re.sub(r"[^a-z0-9]", "", t)
+    return re.sub(r"[\W_]", "", t)   # letters and digits in any script, like normTitle in index.html
 
 
 def split_year(title):
