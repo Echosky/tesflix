@@ -49,9 +49,53 @@ refresh_status() {
 	echo unreachable > "$T/reason"; return 1
 }
 
+# Catalogue (about 200 KB gzipped): ask the tower for the difference from the version we hold.
+# refresh_catalog [full]   full: ignore our copy and fetch everything (weekly, Wi-Fi only)
+# On phone data only "same" or a diff is accepted, never the whole file.
 refresh_catalog() {
-	TMO=60 tower catalog > "$T/catalog.tmp" 2>/dev/null && gzip -t "$T/catalog.tmp" 2>/dev/null && mv -f "$T/catalog.tmp" "$S/catalog.json.gz"
-	rm -f "$T/catalog.tmp"
+	local v="" mode="" rc=1
+	[ "${1:-}" = full ] || v=$(zcat "$S/catalog.json.gz" 2>/dev/null | jsonfilter -q -e '@.v')
+	on_phone && mode=nofull
+	TMO=60 tower catalog "${v:-none}" $mode > "$T/catalog.tmp" 2>/dev/null && gzip -t "$T/catalog.tmp" 2>/dev/null \
+		&& zcat "$T/catalog.tmp" > "$T/catalog.new" || { rm -f "$T/catalog.tmp" "$T/catalog.new"; return 1; }
+	if jsonfilter -q -i "$T/catalog.new" -e '@.same' >/dev/null; then
+		touch "$S/catalog.json.gz"; rc=0
+	elif jsonfilter -q -i "$T/catalog.new" -e '@.stale' >/dev/null; then
+		rc=1
+	elif jsonfilter -q -i "$T/catalog.new" -e '@.base' >/dev/null; then
+		cat > "$T/catpatch.uc" <<'EOF'
+import { readfile, writefile } from 'fs';
+let cat = json(readfile(ARGV[0])), d = json(readfile(ARGV[1]));
+if (cat.v != d.base) exit(2);
+function sk(s) { return s.t + '|' + (s.y == null ? 'null' : s.y); }
+function mk(m) { return m.t; }
+function skey(x) { return replace(lc(x.t), /^the /, ''); }
+function apply(list, dd, kf) {
+	let del = {}, set = {}, out = [];
+	for (let k in dd.del) del[k] = true;
+	for (let x in dd.set) set[kf(x)] = x;
+	for (let x in list) {
+		let k = kf(x);
+		if (del[k]) continue;
+		if (set[k]) { push(out, set[k]); delete set[k]; } else push(out, x);
+	}
+	for (let k in set) push(out, set[k]);
+	return sort(out, (a, b) => { let p = skey(a), q = skey(b); return p < q ? -1 : (p > q ? 1 : 0); });
+}
+cat.shows = apply(cat.shows, d.shows, sk);
+cat.movies = apply(cat.movies, d.movies, mk);
+cat.v = d.v; cat.built = d.built;
+writefile(ARGV[2], sprintf('%J', cat));
+EOF
+		zcat "$S/catalog.json.gz" > "$T/catalog.old" \
+			&& ucode "$T/catpatch.uc" "$T/catalog.old" "$T/catalog.new" "$T/catalog.out" \
+			&& gzip -9 -c "$T/catalog.out" > "$T/catalog.gz" && mv -f "$T/catalog.gz" "$S/catalog.json.gz" && rc=0
+		logger -t tesla "catalogue diff $(fsize "$T/catalog.tmp") bytes, applied rc=$rc"
+	else
+		mv -f "$T/catalog.tmp" "$S/catalog.json.gz" && date +%s > "$S/catalog.full" && rc=0
+	fi
+	rm -f "$T"/catalog.tmp "$T"/catalog.new "$T"/catalog.old "$T"/catalog.out "$T"/catalog.gz
+	return $rc
 }
 
 # copy finished files to the SSD, resuming partial downloads
@@ -90,8 +134,11 @@ deliver() {
 sync_all() {
 	exec 7>"$T/sync.lock"; flock -n 7 || return 0
 	flush_outbox && refresh_status && deliver && refresh_status
-	# catalogue: refresh when older than 12 h (about 200 KB), only over Wi-Fi unless we have none
-	if [ ! -s "$S/catalog.json.gz" ] || { ! on_phone && [ -n "$(find "$S/catalog.json.gz" -mmin +720)" ]; }; then refresh_catalog; fi
+	# catalogue: check every 12 h (a diff, usually a few KB, so phone data is fine too);
+	# once a week on Wi-Fi fetch it whole, in case a diff was ever applied wrongly
+	if [ ! -s "$S/catalog.json.gz" ]; then refresh_catalog
+	elif ! on_phone && [ $(( $(date +%s) - $(cat "$S/catalog.full" 2>/dev/null || echo 0) )) -gt 604800 ]; then refresh_catalog full
+	elif [ -n "$(find "$S/catalog.json.gz" -mmin +720)" ]; then refresh_catalog; fi
 }
 
 [ "$1" = sync ] && { sync_all; exit 0; }

@@ -67,7 +67,31 @@ api() {
 	catalog)
 		# rebuilding lists the movie folders; skip that during quiet hours unless we have nothing
 		h=$(date +%H); if [ ! -s "$R/catalog.json.gz" ] || { [ "$h" -ge 8 ] && [ "$h" -lt 23 ]; }; then bash "$D/catalog.sh" --if-stale; fi
-		cat "$R/catalog.json.gz" ;;
+		# catalog [HAVE [nofull]]: HAVE is the version the router holds. Reply (always gzipped JSON):
+		#   {"same":true}                      it is current
+		#   {"base":HAVE,"v":..,"shows":{"set":[..],"del":[..]},"movies":{..}}   only what changed
+		#   {"stale":true}                     no diff possible and nofull was asked (router is on phone data)
+		#   the full catalogue                 otherwise
+		local have=${2:-} mode=${3:-} cur
+		cur=$(cat "$R/catalog.v" 2>/dev/null)
+		if [[ "$have" =~ ^[0-9a-f]{32}$ ]] && [ "$have" = "$cur" ]; then
+			echo '{"same":true}' | gzip -c
+		elif [[ "$have" =~ ^[0-9a-f]{32}$ ]] && [ -s "$R/catver/$have.json" ] && [ -s "$R/catver/$cur.json" ]; then
+			jq -n -c --slurpfile a "$R/catver/$have.json" --slurpfile b "$R/catver/$cur.json" \
+			   --argjson built "$(jq '.built' "$R/catalog.json")" '
+				def d(xs; ys; k):
+					(xs | map({key: k, value: .}) | from_entries) as $o
+					| (ys | map({key: k, value: .}) | from_entries) as $n
+					| {set: [ys[] | select($o[k] != .)], del: [xs[] | k | select($n[.] == null)]};
+				$a[0] as $o | $b[0] as $n
+				| {base: $o.v, v: $n.v, built: $built,
+				   shows: d($o.shows; $n.shows; .t + "|" + (.y | tostring)),
+				   movies: d($o.movies; $n.movies; .t)}' | gzip -c
+		elif [ "$mode" = nofull ]; then
+			echo '{"stale":true}' | gzip -c
+		else
+			cat "$R/catalog.json.gz"
+		fi ;;
 	submit)
 		local in id prio label cell
 		in=$(head -c 262144)

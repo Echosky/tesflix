@@ -35,5 +35,14 @@ jq -c --rawfile mv "$R/movies.raw.tsv" '
              | group_by(.p | split("/")[0]) | map(max_by(.sz) | { t: (.p | split("/")[0]), f: ("movies/" + .p), sz })
              | sort_by(.t | ascii_downcase | sub("^the "; ""))) }' "$R/shows.raw.json" > "$OUT.tmp" || exit 1
 
+# Version: a fingerprint of the content (not the build time). The last 20 versions are kept in catver/ so the
+# car router can ask for just the difference from the version it has (see "catalog" in req.sh).
+V=$(jq -c 'del(.built)' "$OUT.tmp" | md5sum | cut -c1-32)
+jq -c --arg v "$V" '. + {v: $v}' "$OUT.tmp" > "$OUT.tmp2" && mv -f "$OUT.tmp2" "$OUT.tmp" || exit 1
+mkdir -p "$R/catver"
+[ -s "$R/catver/$V.json" ] || jq -c 'del(.built)' "$OUT.tmp" > "$R/catver/$V.json"
+touch "$R/catver/$V.json"; ls -t "$R"/catver/*.json | tail -n +21 | xargs -r rm -f
+
 mv -f "$OUT.tmp" "$OUT"; gzip -9 -c "$OUT" > "$OUT.gz.tmp" && mv -f "$OUT.gz.tmp" "$OUT.gz"
+echo "$V" > "$R/catalog.v"
 rm -f "$R/shows.raw.json" "$R/movies.raw.tsv"
