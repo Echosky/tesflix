@@ -5,7 +5,7 @@
 First public release.
 
 **Car**
-- Netflix-style library for the Tesla browser: featured title, genres, rows, search, show pages.
+- Library for the Tesla browser: featured title, genres, rows, search, show pages.
 - Touch player: tap for controls, ±10 s, swipe for brightness and volume, speed, subtitles and audio tracks, episodes, next episode, resume.
 - Request page: any series, season, episode or movie on the server; urgent or daily batch; phone data per request.
 - Home page with cards for Tesflix, Plex, live streams and your own links.

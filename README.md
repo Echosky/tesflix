@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="Tesflix: a Netflix-style library for the Tesla browser" width="100%">
+<img src="docs/hero.png" alt="Tesflix: a media library for the Tesla browser" width="100%">
 
 # Tesflix
 
 **Your own movies and shows in the car, even where there's no signal.**
 
-Tesflix is a Netflix-style library for the Tesla browser. A small travel router in the car serves it<br>
+Tesflix is a media library for the Tesla browser. A small travel router in the car serves it<br>
 from a USB SSD, and your Unraid server at home converts and delivers whatever you request from the road.
 
 [![CI](https://github.com/Echosky/tesflix/actions/workflows/ci.yml/badge.svg)](https://github.com/Echosky/tesflix/actions/workflows/ci.yml)
@@ -73,7 +73,7 @@ Open it in any browser; a window about the size of the car screen (1280 × 800) 
 <tr><td width="50%" valign="top">
 
 ### 🎬 Watch
-- Netflix-style library: featured title, genre filters, rows, search
+- Library: featured title, genre filters, rows, search
 - Touch player for the car: tap for controls, ±10 s, speed, subtitles and audio tracks
 - Swipe up and down for brightness and volume
 - Episode list and *Next episode* inside the player
@@ -227,4 +227,4 @@ Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 Built with [Claude Code](https://claude.com/claude-code) (Anthropic's AI coding assistant): I designed and tested
 it on my own server, router and car; Claude wrote most of the code. MIT licence, see [LICENSE](LICENSE).
-Not affiliated with Tesla, Netflix, Plex, Starlink or Unraid.
+Not affiliated with Tesla, Plex, Starlink or Unraid.
