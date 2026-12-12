@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, eng, rus]
+  pull_request:
+
+jobs:
+  check:
+    name: Syntax and demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Router scripts (POSIX sh, as on BusyBox)
+        run: for f in router/*.sh router-fix.sh; do sh -n "$f"; done
+      - name: Server and PC scripts (bash)
+        run: for f in *.sh tower/*.sh webapp/*.sh; do bash -n "$f"; done
+      - name: JavaScript
+        run: for f in webapp/*.js router/*.js demo/*.mjs; do node --check "$f"; done
+      - name: Python
+        run: python -m py_compile meta.py demo/*.py i18n/*.py
+      - name: Settings example parses
+        run: bash -c '. ./tesflix.conf.example'
+      - name: Build the demo library
+        run: |
+          pip install pillow
+          python demo/make_demo.py en
+          test -s demo/site-en/library.json
+      - name: No personal settings committed
+        run: test ! -e tesflix.conf

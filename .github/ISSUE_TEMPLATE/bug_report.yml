@@ -1,0 +1,34 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Library / player in the car, Requests and delivery, Home page, Router setup, Uplinks (Wi-Fi, Starlink, hotspot), Server / conversion, Demo, Other]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Branch and commit
+      placeholder: "eng @ 1a2b3c4"
+  - type: input
+    id: hardware
+    attributes:
+      label: Router and car
+      placeholder: "GL-MT3000, OpenWrt 25.12; Tesla model/year"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Router: `logread | grep tesla`. Server: the request log. Please remove addresses and names."
+      render: text
