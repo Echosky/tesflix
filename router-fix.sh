@@ -247,6 +247,21 @@ for p in travel topology tesla-home; do
     sed -i "s#\"plugins\": \\[#\"plugins\": [\\n    { \"id\": \"$p\", \"entry\": \"$p/$p.js\" },#" "$IDX"
   fi
 done
+# Flux's page policy (default-src 'self') blocks the Tesla Home plugin from framing the car home page on :8080.
+# Allow exactly that page's origins (LAN and Tailscale address); re-applied after a Flux update.
+if [ -f /www/flux/index.html ] && ! grep -q "frame-src" /www/flux/index.html; then
+  FR="http://${ROUTER_LAN_IP:-192.168.8.1}:8080"; TSIP=$(tailscale ip -4 2>/dev/null | head -1)
+  [ -n "$TSIP" ] && FR="$FR http://$TSIP:8080"
+  sed -i "s#default-src 'self';#default-src 'self'; frame-src 'self' $FR;#" /www/flux/index.html
+fi
+# Flux loads each plugin as <entry>?v=<v>, so browsers keep an old copy until "v" changes: bump it
+# whenever any plugin's content changed since the last run.
+if [ -f "$IDX" ]; then
+  SUM=$(cat /www/flux/plugins/*/*.js 2>/dev/null | md5sum | cut -c1-32)
+  if [ "$SUM" != "$(cat /etc/tesla/flux-plugins.md5 2>/dev/null)" ]; then
+    sed -i "s#\"v\": *[0-9]*#\"v\": $(date +%s)#" "$IDX" && echo "$SUM" > /etc/tesla/flux-plugins.md5
+  fi
+fi
 
 # ---------- Start at boot ----------
 cat > /etc/init.d/tesla-webapp <<'EOF'

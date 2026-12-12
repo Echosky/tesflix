@@ -141,7 +141,7 @@ export default {
       try {
         const r = await call('check');
         out.innerHTML = r.result === 'online'
-          ? '<b style="color:var(--ok,#2a7)">✓ Online.</b> Everything on the car's Wi-Fi has internet.'
+          ? '<b style="color:var(--ok,#2a7)">✓ Online.</b> Everything on the car’s Wi-Fi has internet.'
           : r.result === 'portal'
             ? `<b>This network wants you to log in or accept terms.</b> Do it once from any device on the car's Wi-Fi and the whole car is online.
                <div style="margin-top:8px"><a class="btn primary" href="${esc(r.url)}" target="_blank" rel="noopener">Open the login page</a></div>`
