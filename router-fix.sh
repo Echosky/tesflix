@@ -29,7 +29,21 @@ EOF
 # The SSD's JMicron enclosure (152d:0576) offers UAS, so usb-storage leaves it for the uas driver, which this
 # image doesn't have: nothing attaches. Tell usb-storage to take it (plain bulk-only transport).
 echo 'usb-storage quirks=152d:0576:u' > /etc/modules.d/usb-storage
-grep -q 152d:0576 /sys/module/usb_storage/parameters/quirks 2>/dev/null || echo 152d:0576:u > /sys/module/usb_storage/parameters/quirks
+# That file isn't enough on its own: preinit loads usb-storage from the read-only image (no quirk) before
+# the overlay is mounted, and the SSD enumerates at that moment and is skipped for good. So at boot (and now)
+# set the quirk at runtime and attach any USB disk that no driver took; hotplug then mounts it.
+cat > /usr/bin/tesla-usbfix <<'EOF'
+#!/bin/sh
+Q=/sys/module/usb_storage/parameters/quirks
+grep -q 152d:0576 $Q 2>/dev/null || echo 152d:0576:u > $Q
+for i in /sys/bus/usb/devices/*:*; do
+  [ "$(cat $i/bInterfaceClass 2>/dev/null)" = 08 ] && [ ! -e $i/driver ] || continue
+  echo "${i##*/}" > /sys/bus/usb/drivers/usb-storage/bind 2>/dev/null && logger -t tesla "attached USB disk ${i##*/}"
+done
+EOF
+chmod +x /usr/bin/tesla-usbfix
+grep -q tesla-usbfix /etc/rc.local || sed -i 's#^exit 0#/usr/bin/tesla-usbfix\nexit 0#' /etc/rc.local
+/usr/bin/tesla-usbfix
 # fstools would otherwise auto-mount the SSD read-write under /mnt/sda1
 uci -q set fstab.@global[0].anon_mount='0' && uci commit fstab
 
