@@ -78,3 +78,9 @@ python demo/serve.py en            # http://localhost:8080/
   are hidden.
 - The SSD is mounted read-only in the car so power cuts can't corrupt it; delivery remounts it
   read-write only while copying.
+
+## Credits and licence
+
+Built with [Claude Code](https://claude.com/claude-code) (Anthropic's AI coding assistant): I designed and tested
+it on my own server, router and car; Claude wrote most of the code. MIT licence, see [LICENSE](LICENSE).
+Not affiliated with Tesla, Netflix, Plex or Unraid.
