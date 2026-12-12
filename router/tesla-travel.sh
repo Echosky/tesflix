@@ -85,7 +85,10 @@ m_status() {
 	case "$(uci -q get uhttpd.main.index_page)" in flux-home.html*) json_add_boolean flux_default 1 ;; *) json_add_boolean flux_default 0 ;; esac
 	load_stas
 	json_add_array uplinks
-	local s ssid i up
+	local s ssid i up tst tsid
+	# "connected" only when travelmate says so: an enabled section may still be failing to connect
+	tst="$(jsonfilter -q -i /var/run/travelmate/travelmate.runtime.json -e '@.data.travelmate_status')"
+	tsid="$(jsonfilter -q -i /var/run/travelmate/travelmate.runtime.json -e '@.data.station_id')"
 	for s in $STAS; do
 		ssid="$(uci -q get wireless.$s.ssid)"
 		json_add_object
@@ -93,7 +96,7 @@ m_status() {
 		json_add_string ssid "$ssid"
 		json_add_string radio "$(uci -q get wireless.$s.device)"
 		json_add_string encryption "$(uci -q get wireless.$s.encryption)"
-		json_add_boolean active "$([ "$(uci -q get wireless.$s.disabled)" = 0 ] && echo 1 || echo 0)"
+		json_add_boolean active "$(case "$tst" in connected*) case "$tsid" in "$(uci -q get wireless.$s.device)/$ssid/"*) echo 1 ;; *) echo 0 ;; esac ;; *) echo 0 ;; esac)"
 		# cloned MAC lives on the travelmate uplink section
 		i=0; up=""
 		while uci -q get travelmate.@uplink[$i] >/dev/null; do
