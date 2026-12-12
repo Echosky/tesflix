@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tesla Theater — Queue Manager</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#e5e5e5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+:root{--red:#e50914;--green:#46d369;--yellow:#f5c518;--card:#181818;--border:#333;--hover:#222}
+
+/* Top bar */
+.topbar{background:#141414;padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border)}
+.topbar h1{font-size:18px;font-weight:700;color:var(--red);white-space:nowrap}
+.topbar a{color:#999;text-decoration:none;font-size:13px}
+.topbar a:hover{color:#fff}
+
+/* Search & filters */
+.controls{padding:12px 24px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;position:sticky;top:45px;z-index:99;background:#0a0a0a}
+.search{flex:1;min-width:200px;padding:10px 14px;background:#222;border:1px solid var(--border);border-radius:6px;color:#fff;font-size:14px;outline:none}
+.search:focus{border-color:var(--red)}
+.filter-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;color:#ccc;font-size:13px;cursor:pointer;transition:.2s}
+.filter-btn.active{background:var(--red);border-color:var(--red);color:#fff}
+.filter-btn:hover:not(.active){background:var(--hover)}
+
+/* Status bar */
+.status-bar{padding:8px 24px;display:flex;gap:20px;flex-wrap:wrap;font-size:12px;color:#888;border-bottom:1px solid #1a1a1a}
+.status-bar .stat{display:flex;align-items:center;gap:4px}
+.status-bar .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.dot.green{background:var(--green)}.dot.yellow{background:var(--yellow)}.dot.red{background:#e53935}
+
+/* Grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;padding:16px 24px}
+.item{background:var(--card);border-radius:8px;overflow:hidden;cursor:pointer;transition:.2s;border:1px solid transparent;position:relative}
+.item:hover{border-color:var(--border);transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.5)}
+.item.converted{opacity:.5}
+.item.converted:hover{opacity:.8}
+.item-type{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;text-transform:uppercase;z-index:2}
+.item-type.movie{background:var(--red)}
+.item-type.show{background:#6366f1}
+.item-badge{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:700;z-index:2}
+.item-badge.done{background:var(--green);color:#000}
+.item-badge.partial{background:var(--yellow);color:#000}
+.item-poster{width:100%;aspect-ratio:16/9;background:#111;display:flex;align-items:center;justify-content:center;font-size:40px;color:#333}
+.item-info{padding:10px 12px}
+.item-title{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-meta{font-size:11px;color:#888;margin-top:4px}
+
+/* Detail panel */
+.panel-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:none;justify-content:center;align-items:flex-start;padding:40px 20px;overflow-y:auto}
+.panel-overlay.open{display:flex}
+.panel{background:#1a1a1a;border-radius:12px;max-width:700px;width:100%;max-height:85vh;overflow-y:auto;position:relative}
+.panel-close{position:absolute;top:12px;right:16px;background:rgba(0,0,0,.6);border:none;color:#fff;font-size:20px;cursor:pointer;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;z-index:5}
+.panel-header{padding:24px;border-bottom:1px solid var(--border)}
+.panel-header h2{font-size:22px;margin-bottom:8px}
+.panel-header .meta{font-size:13px;color:#888;display:flex;gap:16px;flex-wrap:wrap}
+.panel-header .meta span{display:flex;align-items:center;gap:4px}
+
+/* File list in panel */
+.file-list{padding:16px 24px}
+.file-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #222;font-size:13px}
+.file-row.done{opacity:.4}
+.file-row .fname{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-row .fmeta{color:#888;font-size:11px;white-space:nowrap}
+.file-row .fstatus{font-size:11px;font-weight:700}
+.file-row .fstatus.converted{color:var(--green)}
+.file-row .fstatus.pending{color:var(--yellow)}
+
+/* Panel actions */
+.panel-actions{padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:12px;align-items:center;position:sticky;bottom:0;background:#1a1a1a}
+.btn{padding:10px 20px;border-radius:6px;border:none;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+.btn-queue{background:var(--red);color:#fff}.btn-queue:hover{background:#f40612}
+.btn-queue:disabled{background:#555;cursor:not-allowed}
+.btn-cancel{background:transparent;color:#999;border:1px solid var(--border)}.btn-cancel:hover{color:#fff}
+.queue-info{flex:1;font-size:12px;color:#888}
+
+/* Loading */
+.loading{text-align:center;padding:60px;color:#666;font-size:14px}
+.spinner{display:inline-block;width:24px;height:24px;border:3px solid #333;border-top-color:var(--red);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green);color:#000;padding:12px 20px;border-radius:8px;font-size:14px;font-weight:600;z-index:300;transform:translateY(100px);opacity:0;transition:.3s}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* Pipeline status panel */
+.pipeline{padding:16px 24px;background:#111;border-radius:8px;margin:16px 24px}
+.pipeline h3{font-size:14px;margin-bottom:12px;color:var(--red)}
+.pipeline .log{font-family:'Cascadia Code',monospace;font-size:11px;color:#888;line-height:1.6}
+.pipeline .log .ok{color:var(--green)}.pipeline .log .fail{color:#e53935}
+
+/* Count badge */
+.count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:20px;padding:0 6px;border-radius:10px;background:var(--red);color:#fff;font-size:11px;font-weight:700}
+</style>
+</head><body>
+
+<div class="topbar">
+  <h1>Queue Manager</h1>
+  <a href="/">← Back to Theater</a>
+  <div style="flex:1"></div>
+  <span id="pipelineToggle" style="cursor:pointer;font-size:13px;color:#888" onclick="togglePipeline()">Pipeline ▼</span>
+</div>
+
+<div id="pipelinePanel" class="pipeline" style="display:none">
+  <h3>Pipeline Status</h3>
+  <div id="pipelineStats" class="meta" style="font-size:12px;color:#888;margin-bottom:8px;display:flex;gap:16px"></div>
+  <div id="pipelineLog" class="log"></div>
+</div>
+
+<div class="controls">
+  <input class="search" id="searchBox" placeholder="Search 988 titles on tower..." autofocus>
+  <button class="filter-btn active" data-type="" onclick="setFilter(this)">All</button>
+  <button class="filter-btn" data-type="movie" onclick="setFilter(this)">Movies</button>
+  <button class="filter-btn" data-type="show" onclick="setFilter(this)">TV Shows</button>
+  <button class="filter-btn" data-type="available" onclick="setFilter(this)">Not Converted</button>
+</div>
+
+<div class="status-bar" id="statusBar"></div>
+
+<div class="grid" id="grid">
+  <div class="loading"><div class="spinner"></div><br>Loading tower library...</div>
+</div>
+
+<!-- Detail panel -->
+<div class="panel-overlay" id="panelOverlay" onclick="if(event.target===this)closePanel()">
+  <div class="panel">
+    <button class="panel-close" onclick="closePanel()">×</button>
+    <div class="panel-header" id="panelHeader"></div>
+    <div class="file-list" id="fileList">
+      <div class="loading"><div class="spinner"></div><br>Probing files on tower...</div>
+    </div>
+    <div class="panel-actions" id="panelActions" style="display:none"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let allItems = [];
+let currentFilter = '';
+let probeData = null;
+
+function fmt(bytes) {
+  if (bytes > 1073741824) return (bytes/1073741824).toFixed(1) + ' GB';
+  return (bytes/1048576).toFixed(0) + ' MB';
+}
+function fmtHrs(ms) {
+  const h = ms / 3600000;
+  if (h < 1) return Math.round(ms/60000) + ' min';
+  return h.toFixed(1) + ' hrs';
+}
+
+async function loadLibrary() {
+  const q = document.getElementById('searchBox').value;
+  const type = currentFilter === 'available' ? '' : currentFilter;
+  const url = `/api/library?q=${encodeURIComponent(q)}&type=${type}`;
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    allItems = data.items;
+    renderGrid(data);
+  } catch (e) {
+    document.getElementById('grid').innerHTML = `<div class="loading" style="color:#e53935">Failed to reach tower: ${e.message}</div>`;
+  }
+}
+
+function renderGrid(data) {
+  const grid = document.getElementById('grid');
+  let items = data.items;
+  if (currentFilter === 'available') items = items.filter(i => !i.converted);
+
+  const movieCount = items.filter(i => i.type === 'movie').length;
+  const showCount = items.filter(i => i.type === 'show').length;
+  const doneCount = items.filter(i => i.converted).length;
+
+  document.getElementById('statusBar').innerHTML = `
+    <div class="stat">${items.length} titles</div>
+    <div class="stat">${movieCount} movies</div>
+    <div class="stat">${showCount} shows</div>
+    <div class="stat"><span class="dot green"></span> ${doneCount} converted</div>
+    <div class="stat"><span class="dot yellow"></span> ${items.length - doneCount} available</div>
+    <div class="stat">${data.totalConverted} files on PC</div>
+  `;
+
+  if (!items.length) {
+    grid.innerHTML = '<div class="loading">No matches found</div>';
+    return;
+  }
+
+  grid.innerHTML = items.map(item => {
+    const icon = item.type === 'movie' ? '🎬' : '📺';
+    const badge = item.converted ? `<div class="item-badge done">${item.converted} done</div>` : '';
+    return `
+      <div class="item ${item.converted ? 'converted' : ''}" onclick="openPanel('${esc(item.title)}','${item.type}')">
+        <div class="item-type ${item.type}">${item.type}</div>
+        ${badge}
+        <div class="item-poster">${icon}</div>
+        <div class="item-info">
+          <div class="item-title">${esc(item.title)}</div>
+          <div class="item-meta">${item.converted ? item.converted + ' file(s) converted' : 'Not converted'}</div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+function setFilter(btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = btn.dataset.type;
+  loadLibrary();
+}
+
+let searchTimer;
+document.getElementById('searchBox').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(loadLibrary, 300);
+});
+
+async function openPanel(title, type) {
+  const overlay = document.getElementById('panelOverlay');
+  overlay.classList.add('open');
+  document.getElementById('panelHeader').innerHTML = `<h2>${esc(title)}</h2><div class="meta"><span>${type === 'movie' ? '🎬 Movie' : '📺 TV Show'}</span><span>Probing...</span></div>`;
+  document.getElementById('fileList').innerHTML = '<div class="loading"><div class="spinner"></div><br>Scanning files on tower via Docker ffprobe...</div>';
+  document.getElementById('panelActions').style.display = 'none';
+
+  try {
+    const r = await fetch(`/api/probe?title=${encodeURIComponent(title)}&type=${type}`);
+    probeData = await r.json();
+    if (probeData.error) throw new Error(probeData.error);
+    renderPanel(probeData);
+  } catch (e) {
+    document.getElementById('fileList').innerHTML = `<div class="loading" style="color:#e53935">Probe failed: ${e.message}</div>`;
+  }
+}
+
+function renderPanel(data) {
+  document.getElementById('panelHeader').innerHTML = `
+    <h2>${esc(data.title)}</h2>
+    <div class="meta">
+      <span>${data.type === 'movie' ? '🎬 Movie' : '📺 TV Show'}</span>
+      <span>${data.files.length} files</span>
+      <span>${fmt(data.totalSize)} source</span>
+      <span>${fmtHrs(data.totalDur)} content</span>
+      <span style="color:var(--green)">${data.convertedCount} done</span>
+      <span style="color:var(--yellow)">${data.pendingCount} pending</span>
+    </div>`;
+
+  const list = document.getElementById('fileList');
+  if (!data.files.length) {
+    list.innerHTML = '<div class="loading">No media files found</div>';
+    return;
+  }
+
+  list.innerHTML = data.files.map(f => {
+    const name = f.path.split('/').pop();
+    return `
+      <div class="file-row ${f.converted ? 'done' : ''}">
+        <div class="fstatus ${f.converted ? 'converted' : 'pending'}">${f.converted ? '✓' : '○'}</div>
+        <div class="fname" title="${esc(f.path)}">${esc(name)}</div>
+        <div class="fmeta">${f.codec}/${f.audio} ${f.height}p</div>
+        <div class="fmeta">${fmt(f.sizeBytes)}</div>
+      </div>`;
+  }).join('');
+
+  const actions = document.getElementById('panelActions');
+  if (data.pendingCount > 0) {
+    actions.style.display = 'flex';
+    actions.innerHTML = `
+      <div class="queue-info">${data.pendingCount} files (${fmt(data.files.filter(f=>!f.converted).reduce((a,f)=>a+f.sizeBytes,0))}) ready to queue</div>
+      <button class="btn btn-cancel" onclick="closePanel()">Cancel</button>
+      <button class="btn btn-queue" id="queueBtn" onclick="queueFiles()">Queue ${data.pendingCount} Files</button>`;
+  } else {
+    actions.style.display = 'flex';
+    actions.innerHTML = `<div class="queue-info" style="color:var(--green)">All files already converted!</div><button class="btn btn-cancel" onclick="closePanel()">Close</button>`;
+  }
+}
+
+async function queueFiles() {
+  const btn = document.getElementById('queueBtn');
+  btn.disabled = true;
+  btn.textContent = 'Queuing...';
+  const lines = probeData.files.filter(f => !f.converted).map(f => f.queueLine);
+  try {
+    const r = await fetch('/api/queue', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ lines }) });
+    const result = await r.json();
+    if (result.error) throw new Error(result.error);
+    showToast(`Queued ${result.queued} files! Queue total: ${result.queueTotal}`);
+    closePanel();
+    loadLibrary();
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = 'Retry';
+    showToast('Failed: ' + e.message, true);
+  }
+}
+
+function closePanel() {
+  document.getElementById('panelOverlay').classList.remove('open');
+  probeData = null;
+}
+
+function showToast(msg, error) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.background = error ? '#e53935' : 'var(--green)';
+  t.style.color = error ? '#fff' : '#000';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function togglePipeline() {
+  const panel = document.getElementById('pipelinePanel');
+  if (panel.style.display === 'none') {
+    panel.style.display = 'block';
+    document.getElementById('pipelineToggle').textContent = 'Pipeline ▲';
+    try {
+      const r = await fetch('/api/status');
+      const s = await r.json();
+      document.getElementById('pipelineStats').innerHTML = `
+        <span><span class="dot ${s.queueCount===0?'green':'yellow'}"></span> Queue: ${s.queueCount}</span>
+        <span><span class="dot green"></span> Tower done: ${s.doneCount}</span>
+        <span>Tower: ${s.towerDone ? 'finished' : 'encoding'}</span>
+        <span><span class="dot ${s.failCount===0?'green':'red'}"></span> Failed: ${s.failCount}</span>
+        <span>${s.totalOnPC} files on PC</span>`;
+      document.getElementById('pipelineLog').innerHTML = s.recentLog.map(l => {
+        const cls = l.includes(' OK ') ? 'ok' : l.includes('FAIL') ? 'fail' : '';
+        return `<div class="${cls}">${esc(l)}</div>`;
+      }).join('');
+    } catch (e) {
+      document.getElementById('pipelineLog').innerHTML = `<div style="color:#e53935">${e.message}</div>`;
+    }
+  } else {
+    panel.style.display = 'none';
+    document.getElementById('pipelineToggle').textContent = 'Pipeline ▼';
+  }
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePanel(); });
+loadLibrary();
+</script>
+</body></html>
