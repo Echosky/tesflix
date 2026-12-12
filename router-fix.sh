@@ -96,11 +96,14 @@ chmod +x /www/tesla-cgi/cgi-bin/*
 if [ -f /www/tesla-cgi/cgi-bin/tesla-req ]; then
   chmod 755 /www/tesla-cgi/cgi-bin/tesla-req; ln -sf /www/tesla-cgi/cgi-bin/tesla-req /usr/bin/tesla-req
   grep -q 'tesla-req sync' /etc/crontabs/root 2>/dev/null || echo '*/5 * * * * /usr/bin/tesla-req sync' >> /etc/crontabs/root
-  # Tailscale's routing table (rule 5270) would carry traffic for the tower's advertised home subnet even when
-  # the router is on that very LAN. Consult the main table first, minus its default route: directly connected
-  # networks win (home Wi-Fi goes straight to the tower); everything else falls through to Tailscale as before.
-  uci -q get network.lan_first >/dev/null || { uci set network.lan_first=rule; uci set network.lan_first.lookup=main
-    uci set network.lan_first.priority=5200; uci set network.lan_first.suppress_prefixlength=0; uci commit network; ubus call network reload; }
+  # Home-LAN shortcut to the tower: tesla-req adds a route rule for TOWER_LAN_IP only after proving the car is
+  # home (Wi-Fi name, gateway MAC, tower MAC, host key), and removes it otherwise. Re-check on every uplink change.
+  uci -q delete network.lan_first && { uci commit network; ubus call network reload; }   # old always-on rule
+  mkdir -p /etc/hotplug.d/iface
+  cat > /etc/hotplug.d/iface/90-tesla-home <<'EOF'
+[ "$INTERFACE" = trm_wwan ] || exit 0
+case "$ACTION" in ifup|ifdown|ifupdate) ( sleep 3; /usr/bin/tesla-req home ) >/dev/null 2>&1 & ;; esac
+EOF
   # home-LAN shortcut to the tower (tesla-req pick_host): pin the LAN address to the same host key
   # already trusted for the Tailscale address
   KH=/root/.ssh/known_hosts

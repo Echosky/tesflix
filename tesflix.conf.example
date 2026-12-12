@@ -6,6 +6,9 @@
 # ---------- media server ("tower", Unraid) ----------
 TOWER_SSH=tower                     # ssh alias for the server, used from the PC (see ~/.ssh/config)
 TOWER_LAN_IP=192.168.1.10           # its address on the home network
+HOME_WIFI_SSID=''            # home Wi-Fi name(s), e.g. 'MyWifi|MyWifi_EXT': with the two MACs below and the
+HOME_GATEWAY_MAC=         # tower's SSH host key, proves the car is home, so it talks to TOWER_LAN_IP
+TOWER_LAN_MAC=            # directly instead of over Tailscale. Leave empty to always use Tailscale.
 TOWER_TS_IP=100.64.0.10             # its Tailscale address (the car router reaches it over Tailscale)
 MEDIA_ROOT=/mnt/user/media          # holds "movies/<Title>/" and "tv shows/<Show>/Season N/"
 OUTBOX=/mnt/cache/tesla_outbox      # converted files wait here (a cache/SSD share)

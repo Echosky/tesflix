@@ -15,24 +15,57 @@ KEY=/etc/tesla/tower_key
 S=/root/tesla-req; T=/tmp/tesla-req
 mkdir -p "$S/outbox" "$S/cell" "$T"
 
-# Which address to use for the tower. On its own LAN (home Wi-Fi) talk to it directly: no Tailscale needed,
-# and no WireGuard encryption on the router's CPU for big deliveries. Only when the LAN address is directly
-# reachable (no gateway in between), and only if it answers with the pinned host key: a hotel network that
-# happens to use the same addresses is refused, and Tailscale is used instead. Probed once per uplink (10 min).
-pick_host() {
-	local lan=${TOWER_LAN_IP:-} r c="$T/tower_host" was
-	PICKED=1; HOST=${TOWER_TS_IP:-}
+# Which address to use for the tower. At home, talk to it directly on its LAN address: no Tailscale needed and
+# no WireGuard encryption on the router's CPU for big deliveries. "Home" must be proven, because 192.168.1.x is
+# on half the hotel networks in the world. All of these must match:
+#   1. the uplink Wi-Fi name is HOME_WIFI_SSID
+#   2. the gateway on that link answers from HOME_GATEWAY_MAC
+#   3. TOWER_LAN_IP answers from TOWER_LAN_MAC on that same link (not via a router in between)
+#   4. the tower answers SSH with the host key pinned for it (cryptographic; the other three can be faked)
+# Only then is a route rule added that sends TOWER_LAN_IP straight out of the Wi-Fi (Tailscale's table would
+# otherwise carry it); the rule is removed as soon as any check fails. Re-checked per uplink, cached 10 min.
+RULE_PRIO=5200
+home_rule() {   # home_rule add|del
+	local lan=${TOWER_LAN_IP:-}
 	[ -n "$lan" ] || return 0
-	r=$(ip route get "$lan" 2>/dev/null | head -1)
-	case "$r" in ""|*" via "*|*" dev tailscale"*) rm -f "$c"; return 0 ;; esac
-	if [ -n "$(find "$c" -mmin -10 2>/dev/null)" ] && [ "$(head -1 "$c")" = "$r" ]; then
-		[ "$(sed -n 2p "$c")" = lan ] && HOST=$lan; return 0
+	ip rule del to "$lan/32" lookup main priority $RULE_PRIO 2>/dev/null
+	[ "$1" = add ] && ip rule add to "$lan/32" lookup main priority $RULE_PRIO
+	return 0
+}
+mac_of() {   # mac_of IP DEV: ask on DEV itself, never through a gateway
+	ping -c1 -W1 -I "$2" "$1" >/dev/null 2>&1
+	ip neigh show "$1" dev "$2" 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "lladdr") { print tolower($(i + 1)); exit }}'
+}
+lc() { echo "$1" | tr 'A-F' 'a-f'; }
+at_home() {   # prints why not, returns 0 when home
+	local ssid dev gw
+	[ -n "${TOWER_LAN_IP:-}" ] && [ -n "${HOME_WIFI_SSID:-}" ] && [ -n "${HOME_GATEWAY_MAC:-}" ] && [ -n "${TOWER_LAN_MAC:-}" ] \
+		|| { echo "home check not configured"; return 1; }
+	ssid=$(jsonfilter -q -i /var/run/travelmate/travelmate.runtime.json -e '@.data.station_id' | cut -d/ -f2)
+	echo "$ssid" | grep -qxE "$HOME_WIFI_SSID" || { echo "Wi-Fi '$ssid' is not home"; return 1; }
+	dev=$(ifstatus trm_wwan 2>/dev/null | jsonfilter -q -e '@.l3_device')
+	gw=$(ifstatus trm_wwan 2>/dev/null | jsonfilter -q -e '@.route[0].nexthop')
+	[ -n "$dev" ] && [ -n "$gw" ] || { echo "uplink not up"; return 1; }
+	[ "$(mac_of "$gw" "$dev")" = "$(lc "$HOME_GATEWAY_MAC")" ] || { echo "gateway MAC differs"; return 1; }
+	[ "$(mac_of "$TOWER_LAN_IP" "$dev")" = "$(lc "$TOWER_LAN_MAC")" ] || { echo "tower MAC differs"; return 1; }
+	return 0
+}
+pick_host() {
+	local c="$T/tower_host" key why was
+	PICKED=1; HOST=${TOWER_TS_IP:-}
+	key="$(jsonfilter -q -i /var/run/travelmate/travelmate.runtime.json -e '@.data.station_id') $(ifstatus trm_wwan 2>/dev/null | jsonfilter -q -e '@["ipv4-address"][0].address')"
+	if [ -n "$(find "$c" -mmin -10 2>/dev/null)" ] && [ "$(head -1 "$c")" = "$key" ]; then
+		[ "$(sed -n 2p "$c")" = lan ] && HOST=$TOWER_LAN_IP; return 0
 	fi
 	was=$(sed -n 2p "$c" 2>/dev/null)
-	HOST=$lan
-	if TMO=8 tower status >/dev/null 2>&1; then printf '%s\nlan\n' "$r" > "$c"
-	else HOST=${TOWER_TS_IP:-}; printf '%s\nts\n' "$r" > "$c"; fi
-	[ "$(sed -n 2p "$c")" = "$was" ] || logger -t tesla "tower via $(sed -n 2p "$c" | sed 's/ts/Tailscale/;s/lan/home LAN/')"
+	if why=$(at_home); then
+		home_rule add; HOST=$TOWER_LAN_IP
+		if TMO=8 tower status >/dev/null 2>&1; then printf '%s\nlan\n' "$key" > "$c"
+		else home_rule del; HOST=${TOWER_TS_IP:-}; why="tower host key or SSH failed"; printf '%s\nts\n%s\n' "$key" "$why" > "$c"; fi
+	else
+		home_rule del; printf '%s\nts\n%s\n' "$key" "$why" > "$c"
+	fi
+	[ "$(sed -n 2p "$c")" = "$was" ] || logger -t tesla "tower via $( [ "$(sed -n 2p "$c")" = lan ] && echo "home LAN (Wi-Fi name, gateway MAC, tower MAC and host key match)" || echo "Tailscale: $(sed -n 3p "$c")")"
 }
 
 # run the tower API: tower <command...>  (stdin passes through); gives up after $TMO seconds
@@ -164,6 +197,7 @@ sync_all() {
 
 [ "$1" = sync ] && { sync_all; exit 0; }
 [ "$1" = onphone ] && { on_phone; exit $?; }   # used by tesla-adblock
+[ "$1" = home ] && { rm -f "$T/tower_host"; pick_host; sed -n "2,3p" "$T/tower_host"; exit 0; }   # uplink hotplug / manual check
 
 # ---------------------------------------------------------------- CGI
 reply() { printf 'Content-Type: application/json\r\nCache-Control: no-store\r\n\r\n%s' "$1"; exit 0; }
