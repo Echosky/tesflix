@@ -82,27 +82,27 @@
   tp.className = 'tp';
   tp.innerHTML = `
     <div class="tp-ui">
-      <div class="tp-top"><button class="tp-x" data-a="close" aria-label="Close">${ico.close}</button>
+      <div class="tp-top"><button class="tp-x" data-a="close" aria-label="Закрыть">${ico.close}</button>
         <div><div class="tp-t1"></div><div class="tp-t2"></div></div></div>
       <div class="tp-side l">${ico.sun}<div class="tp-track" data-k="bright"><i></i></div></div>
       <div class="tp-side r">${ico.vol}<div class="tp-track" data-k="vol"><i></i></div></div>
       <div class="tp-mid">
-        <button class="tp-btn" data-a="back" aria-label="Back 10 seconds">${ico.back}</button>
-        <button class="tp-btn tp-pp" data-a="pp" aria-label="Play or pause"></button>
-        <button class="tp-btn" data-a="fwd" aria-label="Forward 10 seconds">${ico.fwd}</button>
+        <button class="tp-btn" data-a="back" aria-label="Назад на 10 секунд">${ico.back}</button>
+        <button class="tp-btn tp-pp" data-a="pp" aria-label="Пуск или пауза"></button>
+        <button class="tp-btn" data-a="fwd" aria-label="Вперёд на 10 секунд">${ico.fwd}</button>
       </div>
       <div class="tp-bot">
         <div class="tp-seekrow"><div class="tp-seek"><div class="bg"></div><div class="buf"></div><div class="fg"></div><div class="knob"></div></div><div class="tp-time">0:00</div></div>
         <div class="tp-acts">
-          <button class="tp-act" data-a="speed">${ico.speed}<span>Speed (1x)</span></button>
-          <button class="tp-act" data-a="eps">${ico.eps}<span>Episodes</span></button>
-          <button class="tp-act" data-a="subs">${ico.subs}<span>Audio &amp; Subtitles</span></button>
-          <button class="tp-act" data-a="next">${ico.next}<span>Next Episode</span></button>
+          <button class="tp-act" data-a="speed">${ico.speed}<span>Скорость (1x)</span></button>
+          <button class="tp-act" data-a="eps">${ico.eps}<span>Серии</span></button>
+          <button class="tp-act" data-a="subs">${ico.subs}<span>Аудио и субтитры</span></button>
+          <button class="tp-act" data-a="next">${ico.next}<span>Следующая серия</span></button>
         </div>
       </div>
     </div>
     <div class="tp-hud l"></div><div class="tp-hud r"></div>
-    <div class="tp-sheet"><div class="tp-sh-head"><span></span><button class="tp-x" data-a="sheetx" aria-label="Close">${ico.close}</button></div><div class="tp-sh-body"></div></div>`;
+    <div class="tp-sheet"><div class="tp-sh-head"><span></span><button class="tp-x" data-a="sheetx" aria-label="Закрыть">${ico.close}</button></div><div class="tp-sh-body"></div></div>`;
   P.appendChild(tp);
   const $ = s => tp.querySelector(s);
 
@@ -124,7 +124,7 @@
   }
   function setTitles(path, title) {
     cur = locate(path);
-    if (cur?.ep) { $('.tp-t1').textContent = `S${cur.season.number}:E${cur.ep.episode}  ${cur.show.title}`; $('.tp-t2').textContent = `“${cur.ep.title}”`; }
+    if (cur?.ep) { $('.tp-t1').textContent = `${cur.show.title} · Сезон ${cur.season.number}, серия ${cur.ep.episode}`; $('.tp-t2').textContent = `«${cur.ep.title}»`; }
     else { $('.tp-t1').textContent = ''; $('.tp-t2').textContent = cur?.movie?.title || title || ''; }
     $('[data-a=eps]').hidden = !cur?.ep;
     $('[data-a=next]').hidden = !(cur?.ep && window.nextEpisode?.(path));
@@ -152,7 +152,7 @@
   V.addEventListener('pause', () => { syncPP(); show(true); });
   V.addEventListener('timeupdate', syncTime);
   V.addEventListener('durationchange', syncTime);
-  V.addEventListener('ratechange', () => { $('[data-a=speed] span').textContent = `Speed (${V.playbackRate}x)`; });
+  V.addEventListener('ratechange', () => { $('[data-a=speed] span').textContent = `Скорость (${V.playbackRate}x)`; });
 
   const skip = s => { V.currentTime = clamp(V.currentTime + s, 0, (V.duration || 1e9) - 0.5); syncTime(); };
 
@@ -242,17 +242,17 @@
 
   function sheetSpeed() {
     const rates = [0.5, 0.75, 1, 1.25, 1.5, 2];
-    openSheet('Playback speed', rates.map(r => `<button class="tp-opt ${V.playbackRate === r ? 'on' : ''}" data-r="${r}">${r}x${r === 1 ? ' (normal)' : ''}</button>`).join(''), body =>
+    openSheet('Скорость воспроизведения', rates.map(r => `<button class="tp-opt ${V.playbackRate === r ? 'on' : ''}" data-r="${r}">${r}x${r === 1 ? ' (обычная)' : ''}</button>`).join(''), body =>
       body.querySelectorAll('[data-r]').forEach(b => b.onclick = e => { e.stopPropagation(); V.playbackRate = +b.dataset.r; localStorage.setItem('tp-rate', b.dataset.r); closeSheet(); }));
   }
 
   function sheetSubs() {
     const has = !!V.querySelector('track'), on = has && localStorage.getItem('subs') === 'on';
-    openSheet('Audio & Subtitles', `
-      <div class="tp-grp">Audio</div><button class="tp-opt on">English</button>
-      <div class="tp-grp">Subtitles</div>
-      <button class="tp-opt ${on ? '' : 'on'}" data-s="off">Off</button>
-      ${has ? `<button class="tp-opt ${on ? 'on' : ''}" data-s="on">English</button>` : '<div class="tp-grp" style="text-transform:none;font-weight:400">No subtitles for this one</div>'}`, body =>
+    openSheet('Аудио и субтитры', `
+      <div class="tp-grp">Аудио</div><button class="tp-opt on">Оригинал</button>
+      <div class="tp-grp">Субтитры</div>
+      <button class="tp-opt ${on ? '' : 'on'}" data-s="off">Выкл.</button>
+      ${has ? `<button class="tp-opt ${on ? 'on' : ''}" data-s="on">Английские</button>` : '<div class="tp-grp" style="text-transform:none;font-weight:400">Для этого видео субтитров нет</div>'}`, body =>
       body.querySelectorAll('[data-s]').forEach(b => b.onclick = e => { e.stopPropagation(); localStorage.setItem('subs', b.dataset.s); window.applySubs?.(); closeSheet(); }));
   }
 
@@ -263,10 +263,10 @@
     const media = p => (window.mediaUrl ? window.mediaUrl(p) : p);
     const eps = [...s.episodes].sort((a, b) => a.episode - b.episode);
     openSheet(cur.show.title, `
-      ${seasons.length > 1 ? `<div class="tp-seasons">${seasons.map(x => `<button data-sn="${x.number}" class="${x.number === s.number ? 'on' : ''}">Season ${x.number}</button>`).join('')}</div>` : ''}
+      ${seasons.length > 1 ? `<div class="tp-seasons">${seasons.map(x => `<button data-sn="${x.number}" class="${x.number === s.number ? 'on' : ''}">Сезон ${x.number}</button>`).join('')}</div>` : ''}
       ${eps.map(e => `<button class="tp-ep ${e.path === cur.ep.path ? 'cur' : ''}" data-p="${encodeURIComponent(e.path)}">
         ${e.thumb ? `<img loading="lazy" src="${media(e.thumb)}" alt="">` : '<img alt="">'}
-        <span><b>${e.episode}. ${e.title.replace(/</g, '&lt;')}</b><small>${e.path === cur.ep.path ? 'Now playing' : ''}</small></span></button>`).join('')}`, body => {
+        <span><b>${e.episode}. ${e.title.replace(/</g, '&lt;')}</b><small>${e.path === cur.ep.path ? 'Сейчас идёт' : ''}</small></span></button>`).join('')}`, body => {
       body.querySelectorAll('[data-sn]').forEach(b => b.onclick = e => { e.stopPropagation(); sheetEpisodes(+b.dataset.sn); });
       body.querySelectorAll('[data-p]').forEach(b => b.onclick = e => {
         e.stopPropagation();

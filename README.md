@@ -1,230 +1,232 @@
 <div align="center">
 
-<img src="docs/hero.png" alt="Tesflix: a media library for the Tesla browser" width="100%">
+<img src="docs/hero.png" alt="Tesflix: медиатека для браузера Tesla" width="100%">
 
 # Tesflix
 
-**Your own movies and shows in the car, even where there's no signal.**
+**Ваши фильмы и сериалы в машине, даже там, где нет связи.**
 
-Tesflix is a media library for the Tesla browser. A small travel router in the car serves it<br>
-from a USB SSD, and your Unraid server at home converts and delivers whatever you request from the road.
+Tesflix — медиатека для браузера Tesla. Её раздаёт с USB-SSD маленький туристический роутер<br>
+в машине, а домашний сервер Unraid конвертирует и присылает всё, что вы заказали в дороге.
 
-[![CI](https://github.com/Echosky/tesflix/actions/workflows/ci.yml/badge.svg)](https://github.com/Echosky/tesflix/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-e50914.svg)](LICENSE)
+[![CI](https://github.com/Echosky/tesflix/actions/workflows/ci.yml/badge.svg?branch=rus)](https://github.com/Echosky/tesflix/actions/workflows/ci.yml)
+[![Лицензия: MIT](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-e50914.svg)](LICENSE)
 ![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-00b5e2.svg)
 ![Unraid](https://img.shields.io/badge/server-Unraid-f15a2c.svg)
 ![NVENC](https://img.shields.io/badge/encode-NVIDIA%20NVENC-76b900.svg)
-![Frameworks: none](https://img.shields.io/badge/frameworks-none-1f9254.svg)
+![Без фреймворков](https://img.shields.io/badge/%D1%84%D1%80%D0%B5%D0%B9%D0%BC%D0%B2%D0%BE%D1%80%D0%BA%D0%B8-%D0%BD%D0%B5%D1%82-1f9254.svg)
 
-[Try the demo](#try-it-without-a-car) · [Screenshots](#screenshots) · [Features](#features) · [How it works](#how-it-works) · [Setup](#setup) · [FAQ](#faq) · [Русская версия](https://github.com/Echosky/tesflix/tree/rus)
+[Демо](#попробовать-без-машины) · [Скриншоты](#скриншоты) · [Возможности](#возможности) · [Как это работает](#как-это-работает) · [Установка](#установка) · [Вопросы](#вопросы-и-ответы) · [English](https://github.com/Echosky/tesflix)
 
 </div>
 
 ---
 
-## Why Tesflix
+## Зачем Tesflix
 
-The Tesla screen is a good place to watch something while you charge or wait, but the car's own
-apps all stream. On a road trip that means no signal, hotel Wi-Fi, or your phone's data.
+Экран Tesla отлично подходит, чтобы посмотреть что-нибудь на зарядке или в ожидании, но все встроенные
+приложения работают через интернет. В поездке это значит: нет связи, Wi-Fi отеля или трафик телефона.
 
-Tesflix keeps the library *in the car*:
+Tesflix держит медиатеку *в машине*:
 
-- **Plays offline.** Videos sit on an SSD plugged into a travel router; the car's browser plays them over the router's Wi-Fi. No signal needed.
-- **Made for the car screen.** Big touch targets, a player built for a 15-inch touchscreen, and it remembers where you stopped.
-- **Request from anywhere.** Browse your *whole* server library from the car, tap *Request*, and the server converts it and copies it over next time the car is on Wi-Fi.
-- **Careful with phone data.** Nothing big moves over your hotspot unless you say so for that request.
-- **Plain parts.** Shell scripts, nginx, one HTML page per app and plain JavaScript. No framework, no database, no build step.
+- **Работает офлайн.** Видео лежат на SSD, подключённом к роутеру; браузер машины играет их по Wi-Fi роутера. Связь не нужна.
+- **Сделано для экрана машины.** Крупные кнопки, плеер для 15-дюймового сенсорного экрана, запоминает, где вы остановились.
+- **Заказ откуда угодно.** Смотрите в машине *всю* библиотеку сервера, нажмите *Запросить* — сервер сконвертирует и скопирует видео, когда машина в следующий раз будет на Wi-Fi.
+- **Бережёт мобильный трафик.** Ничего крупного не идёт через точку доступа телефона, если вы не разрешили это для конкретного запроса.
+- **Простые детали.** Shell-скрипты, nginx, по одной HTML-странице на приложение и обычный JavaScript. Без фреймворков, базы данных и сборки.
 
-## Screenshots
+## Скриншоты
 
 <table>
 <tr>
-<td width="50%"><img src="docs/en/tesflix.png" alt="Library"><br><sub><b>Library.</b> Featured title, genres, rows of movies and shows.</sub></td>
-<td width="50%"><img src="docs/en/show.png" alt="Show page"><br><sub><b>Show page.</b> Seasons, episodes, what you've watched.</sub></td>
+<td width="50%"><img src="docs/ru/tesflix.png" alt="Медиатека"><br><sub><b>Медиатека.</b> Главный фильм, жанры, ряды фильмов и сериалов.</sub></td>
+<td width="50%"><img src="docs/ru/show.png" alt="Страница сериала"><br><sub><b>Страница сериала.</b> Сезоны, серии, что уже просмотрено.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/en/player.png" alt="Player"><br><sub><b>Player.</b> Tap for controls, ±10 s, swipe for brightness and volume.</sub></td>
-<td><img src="docs/en/player-episodes.png" alt="Episodes in the player"><br><sub><b>Episodes</b> without leaving the player.</sub></td>
+<td><img src="docs/ru/player.png" alt="Плеер"><br><sub><b>Плеер.</b> Касание показывает управление, ±10 с, яркость и громкость свайпом.</sub></td>
+<td><img src="docs/ru/player-episodes.png" alt="Список серий в плеере"><br><sub><b>Серии</b> прямо в плеере.</sub></td>
 </tr>
 <tr>
-<td><img src="docs/en/request.png" alt="Request"><br><sub><b>Request.</b> Anything on the server: urgent now, or in the daily batch.</sub></td>
-<td><img src="docs/en/home.png" alt="Home page"><br><sub><b>Home page.</b> Car apps, live streams and your own links.</sub></td>
+<td><img src="docs/ru/request.png" alt="Запрос"><br><sub><b>Запрос.</b> Что угодно с сервера: срочно или в ежедневной пачке.</sub></td>
+<td><img src="docs/ru/home.png" alt="Главный экран"><br><sub><b>Главный экран.</b> Приложения, новости и ваши ссылки.</sub></td>
 </tr>
 </table>
 
-<div align="center"><img src="docs/en/tesflix-scroll.gif" alt="Scrolling through Tesflix" width="80%"></div>
+<div align="center"><img src="docs/ru/tesflix-scroll.gif" alt="Прокрутка Tesflix" width="80%"></div>
 
-<sub>Every title, description and picture here comes from the demo library and is invented.</sub>
+<sub>Все названия, описания и картинки здесь из демо-библиотеки и придуманы.</sub>
 
-## Try it without a car
+## Попробовать без машины
 
 ```sh
-pip install pillow                 # ffmpeg is optional (sample video for the player)
-python demo/make_demo.py en        # invented library, artwork and catalogue in demo/site-en/
-python demo/serve.py en            # http://localhost:8080/
+pip install pillow                 # ffmpeg не обязателен (нужен для примера видео в плеере)
+python demo/make_demo.py ru        # придуманная библиотека, обложки и каталог в demo/site-ru/
+python demo/serve.py ru            # http://localhost:8080/
 ```
 
-Open it in any browser; a window about the size of the car screen (1280 × 800) looks most like the real thing.
-`node demo/capture.mjs en 8080` retakes the screenshots and the animation (needs Edge or Chrome).
+Откройте в любом браузере; окно размером с экран машины (1280 × 800) выглядит ближе всего к настоящему.
+`node demo/capture.mjs ru 8080` заново снимает скриншоты и анимацию (нужен Edge или Chrome).
 
-## Features
+## Возможности
 
 <table>
 <tr><td width="50%" valign="top">
 
-### 🎬 Watch
-- Library: featured title, genre filters, rows, search
-- Touch player for the car: tap for controls, ±10 s, speed, subtitles and audio tracks
-- Swipe up and down for brightness and volume
-- Episode list and *Next episode* inside the player
-- Remembers where you stopped, per title and episode
+### 🎬 Просмотр
+- Медиатека: главный фильм, фильтр по жанрам, ряды, поиск
+- Сенсорный плеер для машины: управление по касанию, ±10 с, скорость, субтитры и звуковые дорожки
+- Яркость и громкость свайпом вверх и вниз
+- Список серий и *Следующая серия* прямо в плеере
+- Запоминает, где вы остановились, для каждого фильма и серии
 
 </td><td width="50%" valign="top">
 
-### 📥 Request
-- Browse the server's whole library (Sonarr and Radarr), not only what's in the car
-- Pick a series, season, episode or movie
-- *Urgent*: converts now. *Regular*: daily batch
-- *Use phone data* per request, off by default
-- Library updates arrive as small diffs, cached on the router
+### 📥 Запросы
+- Вся библиотека сервера (Sonarr и Radarr), а не только то, что уже в машине
+- Сериал, сезон, серия или фильм
+- *Срочно* — конвертация сразу. *Обычный* — в ежедневной пачке
+- *Мобильный интернет* — отдельно для каждого запроса, по умолчанию выключен
+- Каталог обновляется небольшими разницами и хранится на роутере
 
 </td></tr>
 <tr><td valign="top">
 
-### 🖥️ Server (Unraid)
-- NVENC conversion in `lscr.io/linuxserver/ffmpeg`, one worker per GPU
-- Optional GPU hand-off: pause another GPU job while converting, resume it after
-- Request queue over a locked-down SSH key: the car can only call the request API
-- Catalogue versioning, so the car downloads only what changed
+### 🖥️ Сервер (Unraid)
+- Конвертация NVENC в `lscr.io/linuxserver/ffmpeg`, по одному процессу на видеокарту
+- «Передача видеокарт»: другая задача на GPU приостанавливается на время конвертации
+- Очередь запросов через ограниченный SSH-ключ: машина может вызвать только API запросов
+- Версии каталога: машина скачивает только изменения
 
 </td><td valign="top">
 
-### 📡 Router (OpenWrt)
-- nginx with byte ranges for instant seeking
-- SSD mounted read-only, so pulling power can't corrupt it
-- Picks its uplink by itself: Ethernet (e.g. Starlink), home Wi-Fi, phone hotspot, hotel
-- Talks to the server directly on the home LAN, after proving it's home; Tailscale everywhere else
-- Ad-block list refreshes that skip phone data
+### 📡 Роутер (OpenWrt)
+- nginx с поддержкой Range для мгновенной перемотки
+- SSD только для чтения, поэтому отключение питания ему не страшно
+- Сам выбирает канал связи: Ethernet (например, Starlink), домашний Wi-Fi, телефон, отель
+- Дома ходит на сервер напрямую, но только убедившись, что он дома; в остальных случаях через Tailscale
+- Обновление списков блокировки рекламы без мобильного трафика
 
 </td></tr>
 <tr><td valign="top">
 
-### 🏠 Home page
-- Cards for Tesflix, Plex, live streams and your own links
-- Cards with no address in the settings are hidden
+### 🏠 Главный экран
+- Карточки Tesflix, Plex, новостей (РБК, Интерфакс, Коммерсантъ) и ваших ссылок
+- Карточки без адреса в настройках скрыты
 
 </td><td valign="top">
 
-### 🔧 Simple to run
-- One settings file, `tesflix.conf`; nothing personal anywhere else
-- Two deploy scripts: one for the router, one for the server
-- English edition on `eng`, Russian on `rus`
+### 🔧 Просто в работе
+- Один файл настроек `tesflix.conf`; больше нигде личных данных нет
+- Два скрипта развёртывания: для роутера и для сервера
+- Русская версия в ветке `rus`, английская в `eng`
 
 </td></tr>
 </table>
 
-## How it works
+## Как это работает
 
 ```
- ┌───────────── car ─────────────┐                        ┌────────── home ──────────┐
- │ Tesla browser                 │                        │ Unraid server            │
- │   │  Wi-Fi                    │   home Wi-Fi (direct)  │  request queue           │
- │   ▼                           │ ─────────────────────► │  NVENC conversion        │
- │ travel router (OpenWrt)       │   or Tailscale away    │  catalogue + diffs       │
- │   nginx ── USB SSD (videos)   │ ◄───────────────────── │  Sonarr / Radarr data    │
- │   request relay, uplinks      │   finished videos      │                          │
+ ┌────────── машина ─────────────┐                        ┌────────── дом ───────────┐
+ │ браузер Tesla                 │                        │ сервер Unraid            │
+ │   │  Wi-Fi                    │ домашний Wi-Fi напрямую│  очередь запросов        │
+ │   ▼                           │ ─────────────────────► │  конвертация NVENC       │
+ │ роутер (OpenWrt)              │  или Tailscale в пути  │  каталог и разницы       │
+ │   nginx ── USB SSD (видео)    │ ◄───────────────────── │  данные Sonarr / Radarr  │
+ │   запросы, каналы связи       │   готовые видео        │                          │
  └───────────────────────────────┘                        └──────────────────────────┘
 ```
 
-1. In the car you browse the library on the SSD and play it; nothing leaves the router.
-2. *Request* goes from the router to the server's request API over SSH (a key that can do nothing else).
-3. The server converts the title for the car's browser (H.264/AAC MP4) on the GPU.
-4. Every few minutes the router asks what's ready and copies it to the SSD, over Wi-Fi only unless you allowed phone data. Interrupted copies resume.
+1. В машине вы смотрите медиатеку с SSD; ничего не уходит за пределы роутера.
+2. *Запрос* идёт с роутера в API запросов сервера по SSH (ключ больше ничего не умеет).
+3. Сервер конвертирует видео для браузера машины (H.264/AAC MP4) на видеокарте.
+4. Каждые несколько минут роутер спрашивает, что готово, и копирует это на SSD — только по Wi-Fi, если вы не разрешили мобильный интернет. Прерванное копирование продолжается с того же места.
 
-## Setup
+## Установка
 
-You need a Tesla, an OpenWrt travel router with USB (tested on a GL.iNet GL-MT3000 running OpenWrt 25.12),
-a USB SSD, and an Unraid server with an NVIDIA GPU. Tailscale on both is recommended for requests from the road.
+Нужны Tesla, туристический роутер с OpenWrt и USB (проверено на GL.iNet GL-MT3000 с OpenWrt 25.12),
+USB-SSD и сервер Unraid с видеокартой NVIDIA. Для запросов в дороге советуем Tailscale на обоих.
 
-1. **Settings.** `cp tesflix.conf.example tesflix.conf` and fill it in: server and router addresses,
-   media paths, Sonarr/Radarr databases and home-page links. `tesflix.conf` is in `.gitignore`.
-2. **SSH.** Add `Host` entries for the server and router (names as in `TOWER_SSH`, `ROUTER_SSH`,
-   `ROUTER_TS_SSH`) to `~/.ssh/config`, with key login.
-3. **Server:** `bash deploy-tower.sh`.
-4. **Router:** format the SSD as ext4 labelled `TESLA`, then `bash deploy-router.sh <router-ssh-host>`.
-   It copies the settings, the web apps and `router-fix.sh`, which configures the router.
-5. **Router → server key** (for requests). On the router: `dropbearkey -t ed25519 -f /etc/tesla/tower_key`,
-   and add its public key to the server's `/root/.ssh/authorized_keys`, locked to the request API
-   (use your Tailscale range and your home LAN):
+1. **Настройки.** `cp tesflix.conf.example tesflix.conf` и заполните: адреса сервера и роутера,
+   пути к медиа, базы Sonarr/Radarr и ссылки для главного экрана. `tesflix.conf` указан в `.gitignore`.
+2. **SSH.** Добавьте в `~/.ssh/config` записи `Host` для сервера и роутера (имена как в `TOWER_SSH`,
+   `ROUTER_SSH`, `ROUTER_TS_SSH`) со входом по ключу.
+3. **Сервер:** `bash deploy-tower.sh`.
+4. **Роутер:** отформатируйте SSD в ext4 с меткой `TESLA`, затем `bash deploy-router.sh <ssh-имя-роутера>`.
+   Скрипт копирует настройки, веб-приложения и `router-fix.sh`, который настраивает роутер.
+5. **Ключ роутер → сервер** (для запросов). На роутере: `dropbearkey -t ed25519 -f /etc/tesla/tower_key`,
+   затем добавьте открытый ключ в `/root/.ssh/authorized_keys` на сервере, ограничив его API запросов
+   (укажите свою сеть Tailscale и домашнюю сеть):
 
    ```
    command="bash /boot/config/tesla-req/req.sh api",from="100.64.0.0/10,192.168.1.0/24",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty ssh-ed25519 AAAA... car-router
    ```
 
-   Then pin the server's host key in the router's `/root/.ssh/known_hosts` (keyed by `TOWER_TS_IP`);
-   `router-fix.sh` copies it for the home-LAN address.
-6. **Optional: direct home path.** Fill in `HOME_WIFI_SSID`, `HOME_GATEWAY_MAC` and `TOWER_LAN_MAC`.
-   On home Wi-Fi the router then skips Tailscale, but only when the Wi-Fi name, both MACs and the
-   server's host key all match. `tesla-req home` on the router shows the verdict.
+   После этого закрепите ключ хоста сервера в `/root/.ssh/known_hosts` на роутере (по адресу `TOWER_TS_IP`);
+   `router-fix.sh` скопирует его для домашнего адреса.
+6. **Необязательно: прямой путь дома.** Заполните `HOME_WIFI_SSID`, `HOME_GATEWAY_MAC` и `TOWER_LAN_MAC`.
+   Тогда дома роутер обходится без Tailscale, но только если совпали имя Wi-Fi, оба MAC-адреса и ключ хоста
+   сервера. Команда `tesla-req home` на роутере показывает результат проверки.
 
-## FAQ
+## Вопросы и ответы
 
-<details><summary><b>Does the car need internet to play?</b></summary>
+<details><summary><b>Нужен ли машине интернет для просмотра?</b></summary>
 
-No. The car joins the router's Wi-Fi and plays from the SSD. Internet is only needed to request and
-receive new titles.
+Нет. Машина подключается к Wi-Fi роутера и играет видео с SSD. Интернет нужен только чтобы заказывать
+и получать новое.
 </details>
 
-<details><summary><b>Will it eat my phone data?</b></summary>
+<details><summary><b>Не съест ли это мобильный трафик?</b></summary>
 
-Videos are only copied over Wi-Fi or Ethernet unless you tick *Use phone data* on that request. Library
-updates are small diffs. The router recognises a phone hotspot by name or by the iPhone hotspot's addresses.
+Видео копируются только по Wi-Fi или Ethernet, если вы не отметили *Мобильный интернет* в запросе. Каталог
+обновляется небольшими разницами. Точку доступа телефона роутер узнаёт по имени или по адресам iPhone.
 </details>
 
-<details><summary><b>Why convert at all?</b></summary>
+<details><summary><b>Зачем вообще конвертировать?</b></summary>
 
-The Tesla browser plays H.264 video with AAC audio in MP4 reliably; many files on a media server
-(HEVC, DTS, MKV) won't play in it. NVENC makes the conversion fast and leaves the CPU free.
+Браузер Tesla надёжно играет H.264 со звуком AAC в MP4; многие файлы на медиасервере (HEVC, DTS, MKV)
+в нём не воспроизводятся. NVENC делает конвертацию быстрой и не нагружает процессор.
 </details>
 
-<details><summary><b>Can I use another router or server?</b></summary>
+<details><summary><b>Подойдут ли другой роутер или сервер?</b></summary>
 
-The router side is plain OpenWrt (nginx, travelmate, ucode), so other OpenWrt routers with USB should work.
-The server side is shell scripts and Docker; it's written for Unraid paths but not tied to Unraid otherwise.
+Роутер — обычный OpenWrt (nginx, travelmate, ucode), так что другие роутеры OpenWrt с USB должны подойти.
+Сервер — shell-скрипты и Docker; пути рассчитаны на Unraid, но в остальном он к Unraid не привязан.
 </details>
 
-<details><summary><b>What about Starlink?</b></summary>
+<details><summary><b>А Starlink?</b></summary>
 
-Plug it into the router's WAN port. The router prefers Ethernet whenever it reaches the internet and falls
-back to Wi-Fi (home or phone) within about 30 seconds when it doesn't. `tesla-wan status` shows the choice.
+Подключите его в порт WAN роутера. Роутер выбирает Ethernet, когда через него есть интернет, и примерно
+за 30 секунд переключается на Wi-Fi (домашний или телефон), когда интернета нет. `tesla-wan status` показывает выбор.
 </details>
 
-## Project layout
+## Состав
 
-| Path | Runs on | What |
+| Путь | Где работает | Что делает |
 |---|---|---|
-| `tesflix.conf.example` | — | every site-specific setting; copy to `tesflix.conf` |
-| `deploy-router.sh`, `router-fix.sh`, `router/` | PC → router | install/update the car router |
-| `deploy-tower.sh`, `tower/` | PC → server | request queue, catalogue, GPU scheduler (cron every minute) |
-| `run.sh`, `worker.sh`, `pop.sh`, `probe.sh`, `common.sh` | server | batch conversion pipeline |
-| `add.ps1`, `pc.sh`, `meta.py`, `webapp/server.js` | PC | queue titles, PC-side encoding, metadata, local test server |
-| `webapp/` | router | the web apps |
-| `demo/` | PC | demo library, demo server, screenshot capture |
-| `i18n/ru.py` | — | turns the English pages into the Russian edition |
+| `tesflix.conf.example` | — | все настройки конкретного дома; скопируйте в `tesflix.conf` |
+| `deploy-router.sh`, `router-fix.sh`, `router/` | ПК → роутер | установка и обновление роутера в машине |
+| `deploy-tower.sh`, `tower/` | ПК → сервер | очередь запросов, каталог, планировщик GPU (cron каждую минуту) |
+| `run.sh`, `worker.sh`, `pop.sh`, `probe.sh`, `common.sh` | сервер | пакетная конвертация |
+| `add.ps1`, `pc.sh`, `meta.py`, `webapp/server.js` | ПК | очередь, конвертация на ПК, метаданные, локальный тестовый сервер |
+| `webapp/` | роутер | веб-приложения |
+| `demo/` | ПК | демо-библиотека, демо-сервер, съёмка скриншотов |
+| `i18n/ru.py` | — | превращает английские страницы в русскую версию |
 
-## Notes
+## Примечания
 
-- Logos for the home-page cards (`plex.jpg`, `bloomberg.png`, `readeck.png`) are not included; drop your own into
-  `webapp/` and the deploy copies whichever exist.
-- The code is also on [GitFlic](https://gitflic.ru/project/dreamland/homepage_car).
+- Логотипы для карточек главного экрана (`plex.jpg`, `readeck.png` и т. п.) не входят в проект:
+  положите свои в `webapp/`, и деплой скопирует те, что найдёт.
+- Новости на главном экране открывают сайты изданий; список меняется в `i18n/ru.py`.
+- Страницы Flux на роутере (Travel, Topology) и служебная страница ПК `admin.html` пока на английском.
+- Код также есть на [GitFlic](https://gitflic.ru/project/dreamland/homepage_car).
 
-## Contributing
+## Участие
 
-Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
-Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+Задачи и pull request'ы приветствуются; см. [CONTRIBUTING.md](CONTRIBUTING.md) (на английском). О проблемах
+безопасности — [SECURITY.md](SECURITY.md). Изменения — в [CHANGELOG.md](CHANGELOG.md).
 
-## Credits and licence
+## Авторство и лицензия
 
-Built with [Claude Code](https://claude.com/claude-code) (Anthropic's AI coding assistant): I designed and tested
-it on my own server, router and car; Claude wrote most of the code. MIT licence, see [LICENSE](LICENSE).
-Not affiliated with Tesla, Plex, Starlink or Unraid.
+Сделано с помощью [Claude Code](https://claude.com/claude-code) (ИИ-ассистент для программирования от Anthropic):
+идея и проверка на моих сервере, роутере и машине — мои, большую часть кода написал Claude. Лицензия MIT,
+см. [LICENSE](LICENSE). Проект не связан с Tesla, Plex, Starlink или Unraid.

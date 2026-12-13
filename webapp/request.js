@@ -15,9 +15,9 @@
     }
     return r.replace(/: /g, ' - ').replace(/[:*?"<>|]/g, '-');
   };
-  const hrs = s => s >= 3600 ? `${(s / 3600).toFixed(1)} h` : `${Math.max(1, Math.round(s / 60))} min`;
+  const hrs = s => s >= 3600 ? `${(s / 3600).toFixed(1).replace('.', ',')} ч` : `${Math.max(1, Math.round(s / 60))} мин`;
   const when = t => { const d = new Date(t * 1000), today = new Date().toDateString() === d.toDateString();
-    return (today ? 'today ' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+    return (today ? 'сегодня ' : d.toLocaleDateString([], { weekday: 'short' }) + ' ') + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
 
   let CAT = null, have = new Set(), picks = [], tab = 'library', kind = 'shows', query = '', open = new Set(), status = null, timer = null, cell = false;
 
@@ -68,21 +68,21 @@
 
   // header button, left of "Apps"
   const apps = document.querySelector('.apps-link');
-  apps.insertAdjacentHTML('beforebegin', '<span class="req-link" id="reqBtn">+ Request</span>');
+  apps.insertAdjacentHTML('beforebegin', '<span class="req-link" id="reqBtn">+ Запросить</span>');
   document.getElementById('reqBtn').onclick = () => openReq();
 
   document.body.insertAdjacentHTML('beforeend', `
     <div id="reqPage">
       <div class="rq-top">
-        <button class="rq-back" id="rqBack">&#8592;</button><span class="rq-title">Request</span>
-        <div class="rq-tabs"><button class="rq-tab on" data-t="library">Library</button><button class="rq-tab" data-t="queue">Queue</button></div>
+        <button class="rq-back" id="rqBack">&#8592;</button><span class="rq-title">Запрос</span>
+        <div class="rq-tabs"><button class="rq-tab on" data-t="library">Библиотека</button><button class="rq-tab" data-t="queue">Очередь</button></div>
       </div>
       <div class="rq-body" id="rqBody"></div>
       <div class="rq-bar" id="rqBar">
         <div class="rq-sum" id="rqSum"></div>
-        <label class="rq-cell"><input type="checkbox" id="rqCell"> Download over phone data</label>
-        <button class="rq-go reg" data-p="regular">Request · within 24 h</button>
-        <button class="rq-go urg" data-p="urgent">Urgent · start now</button>
+        <label class="rq-cell"><input type="checkbox" id="rqCell"> Загружать через мобильный интернет</label>
+        <button class="rq-go reg" data-p="regular">Запросить · в течение 24 ч</button>
+        <button class="rq-go urg" data-p="urgent">Срочно · начать сейчас</button>
       </div>
       <div class="rq-toast" id="rqToast"></div>
     </div>`);
@@ -105,7 +105,7 @@
         const r = await fetch(`${API}?a=catalog`, { cache: 'no-store' }); const j = await r.json();
         if (j.ok === false) throw new Error(j.msg);
         CAT = j;
-      } catch (e) { $('rqBody').innerHTML = `<div class="rq-empty">${esc(e.message || 'Could not load the library list.')}</div>`; return; }
+      } catch (e) { $('rqBody').innerHTML = `<div class="rq-empty">${esc(e.message || 'Не удалось загрузить список библиотеки.')}</div>`; return; }
     }
     draw(); loadStatus();
     clearInterval(timer); timer = setInterval(() => { if (tab === 'queue') loadStatus(); }, 10000);
@@ -126,7 +126,7 @@
       // a parent replaces its children's picks
       if (p.key.startsWith('S|')) picks = picks.filter(x => !(x.srcs.every(s => p.srcs.includes(s)) && x.key !== p.key));
       const need = p.srcs.filter(s => !have.has(outrel(s)));
-      if (!need.length) return toast('Already in the car');
+      if (!need.length) return toast('Уже в машине');
       picks.push({ ...p, srcs: need });
     }
     draw();
@@ -142,11 +142,11 @@
     document.querySelectorAll('.rq-tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     $('rqBar').classList.toggle('show', tab === 'library' && picks.length > 0);
     if (tab === 'queue') return drawQueue();
-    if (!CAT) { $('rqBody').innerHTML = '<div class="rq-empty">Loading the tower\'s library…</div>'; return; }
+    if (!CAT) { $('rqBody').innerHTML = '<div class="rq-empty">Загружаем библиотеку сервера…</div>'; return; }
     const q = query.trim().toLowerCase();
-    let h = `<div class="rq-tools"><input id="rqSearch" placeholder="Search the tower's library" value="${esc(query)}">
-      <button class="rq-chip ${kind === 'shows' ? 'on' : ''}" data-kind="shows">TV Shows</button>
-      <button class="rq-chip ${kind === 'movies' ? 'on' : ''}" data-kind="movies">Movies</button></div>`;
+    let h = `<div class="rq-tools"><input id="rqSearch" placeholder="Поиск по библиотеке сервера" value="${esc(query)}">
+      <button class="rq-chip ${kind === 'shows' ? 'on' : ''}" data-kind="shows">Сериалы</button>
+      <button class="rq-chip ${kind === 'movies' ? 'on' : ''}" data-kind="movies">Фильмы</button></div>`;
     let n = 0;
     if (kind === 'shows') {
       for (const s of CAT.shows) {
@@ -155,23 +155,23 @@
         const all = s.s.flatMap(se => se.e), inCar = all.filter(e => have.has(outrel(e[2]))).length;
         const isOpen = open.has(showKey(s));
         h += `<div class="rq-row">${tick(showKey(s), false, inCar === all.length)}
-          <div class="rq-name" data-open="${esc(showKey(s))}">${esc(s.t)}<small>${s.y || ''} · ${s.s.length} season${s.s.length > 1 ? 's' : ''} · ${all.length} ep</small></div>
-          ${inCar ? `<span class="rq-badge car">${inCar === all.length ? 'In car' : `${inCar}/${all.length} in car`}</span>` : ''}
+          <div class="rq-name" data-open="${esc(showKey(s))}">${esc(s.t)}<small>${s.y || ''} · сезонов: ${s.s.length} · серий: ${all.length}</small></div>
+          ${inCar ? `<span class="rq-badge car">${inCar === all.length ? 'В машине' : `${inCar}/${all.length} в машине`}</span>` : ''}
           <span class="rq-chev" data-open="${esc(showKey(s))}">${isOpen ? '▾' : '▸'}</span></div>`;
         if (!isOpen) continue;
         const showOn = pickIndex(showKey(s)) >= 0;
         for (const se of s.s) {
           const sk = seasonKey(s, se.n), sc = se.e.filter(e => have.has(outrel(e[2]))).length, so = open.has(sk);
           h += `<div class="rq-row l1">${tick(sk, showOn, showOn || sc === se.e.length)}
-            <div class="rq-name" data-open="${esc(sk)}">${se.n === 0 ? 'Specials' : `Season ${se.n}`}<small>${se.e.length} ep · ${hrs(se.e.reduce((a, e) => a + (e[4] || 0), 0))}</small></div>
-            ${sc ? `<span class="rq-badge car">${sc === se.e.length ? 'In car' : `${sc}/${se.e.length} in car`}</span>` : ''}
+            <div class="rq-name" data-open="${esc(sk)}">${se.n === 0 ? 'Спецвыпуски' : `Сезон ${se.n}`}<small>серий: ${se.e.length} · ${hrs(se.e.reduce((a, e) => a + (e[4] || 0), 0))}</small></div>
+            ${sc ? `<span class="rq-badge car">${sc === se.e.length ? 'В машине' : `${sc}/${se.e.length} в машине`}</span>` : ''}
             <span class="rq-chev" data-open="${esc(sk)}">${so ? '▾' : '▸'}</span></div>`;
           if (!so) continue;
           for (const e of se.e) {
             const inc = epCovered(s, se.n, e), car = have.has(outrel(e[2]));
             h += `<div class="rq-row l2">${tick(epKey(e), inc, inc || car)}
-              <div class="rq-name">${e[0]}. ${esc(e[1] || 'Episode ' + e[0])}<small>${e[4] ? hrs(e[4]) : ''}</small></div>
-              ${car ? '<span class="rq-badge car">In car</span>' : ''}</div>`;
+              <div class="rq-name">${e[0]}. ${esc(e[1] || 'Серия ' + e[0])}<small>${e[4] ? hrs(e[4]) : ''}</small></div>
+              ${car ? '<span class="rq-badge car">В машине</span>' : ''}</div>`;
           }
         }
       }
@@ -180,12 +180,12 @@
         if (q && !m.t.toLowerCase().includes(q)) continue;
         if (++n > 200) break;
         const car = have.has(outrel(m.f));
-        h += `<div class="rq-row">${tick(movieKey(m), false, car)}<div class="rq-name">${esc(m.t)}<small>${(m.sz / 1e9).toFixed(1)} GB source</small></div>
-          ${car ? '<span class="rq-badge car">In car</span>' : ''}</div>`;
+        h += `<div class="rq-row">${tick(movieKey(m), false, car)}<div class="rq-name">${esc(m.t)}<small>${(m.sz / 1e9).toFixed(1)} ГБ исходник</small></div>
+          ${car ? '<span class="rq-badge car">В машине</span>' : ''}</div>`;
       }
     }
-    if (!n) h += `<div class="rq-empty">Nothing matches "${esc(query)}".</div>`;
-    else if (n > 150) h += `<div class="rq-empty">Showing the first matches. Search to narrow it down.</div>`;
+    if (!n) h += `<div class="rq-empty">По запросу «${esc(query)}» ничего не найдено.</div>`;
+    else if (n > 150) h += `<div class="rq-empty">Показаны первые совпадения. Уточните поиск.</div>`;
     const body = $('rqBody'), y = body.scrollTop;
     body.innerHTML = h; body.scrollTop = y;
     const si = $('rqSearch');
@@ -195,7 +195,7 @@
     body.querySelectorAll('.rq-tick').forEach(b => b.onclick = () => toggle(resolve(b.dataset.k)));
 
     const eps = picks.reduce((a, p) => a + p.srcs.length, 0), secs = picks.reduce((a, p) => a + p.secs, 0);
-    $('rqSum').innerHTML = `<b>${picks.length} picked</b> · ${eps} file${eps > 1 ? 's' : ''}${secs ? ` · ~${hrs(secs)} of video` : ''}<br><small style="color:var(--text-dim)">Queued in the order you ticked them</small>`;
+    $('rqSum').innerHTML = `<b>Выбрано: ${picks.length}</b> · файлов: ${eps}${secs ? ` · ~${hrs(secs)} видео` : ''}<br><small style="color:var(--text-dim)">Очередь идёт в том порядке, в котором вы отмечали</small>`;
     $('rqCell').checked = cell;
   }
 
@@ -209,7 +209,7 @@
     const s = CAT.shows.find(x => x.t === a);
     const seasons = b === undefined ? s.s : s.s.filter(se => String(se.n) === b);
     const eps = seasons.flatMap(se => se.e);
-    return { key, label: b === undefined ? `${s.t} (whole series)` : `${s.t} ${b === '0' ? 'Specials' : 'Season ' + b}`, srcs: eps.map(e => e[2]), secs: eps.reduce((x, e) => x + (e[4] || 0), 0) };
+    return { key, label: b === undefined ? `${s.t} (весь сериал)` : `${s.t} ${b === '0' ? 'Спецвыпуски' : 'Сезон ' + b}`, srcs: eps.map(e => e[2]), secs: eps.reduce((x, e) => x + (e[4] || 0), 0) };
   }
 
   async function post(qs, body) {
@@ -226,10 +226,10 @@
         const need = p.srcs.filter(s => !have.has(outrel(s)));
         if (!need.length) continue;
         const r = await post('a=submit', { prio, label: p.label, srcs: need, cell });
-        if (!r.ok) throw new Error(r.msg || 'Request failed');
+        if (!r.ok) throw new Error(r.msg || 'Запрос не удался');
         ok++;
       }
-      toast(prio === 'urgent' ? `${ok} urgent request${ok > 1 ? 's' : ''} sent. The tower starts right away.` : `${ok} request${ok > 1 ? 's' : ''} queued.`);
+      toast(prio === 'urgent' ? `Срочных запросов отправлено: ${ok}. Сервер начинает сразу.` : `Запросов в очереди: ${ok}.`);
       picks = []; cell = false; tab = 'queue'; draw(); setTimeout(loadStatus, 1500);
     } catch (e) { toast(e.message); }
     finally { document.querySelectorAll('.rq-go').forEach(b => b.disabled = false); }
@@ -242,44 +242,44 @@
 
   function drawQueue() {
     const body = $('rqBody'), st = status;
-    if (!st) { body.innerHTML = '<div class="rq-empty">Checking the queue…</div>'; return; }
+    if (!st) { body.innerHTML = '<div class="rq-empty">Проверяем очередь…</div>'; return; }
     const tw = st.tower, items = [];
-    for (const o of st.outbox || []) items.push({ id: o.id, prio: o.prio, label: o.label, ts: o.ts, state: 'Waiting to reach the tower', pct: 0, waiting: true });
-    for (const x of st.rejected || []) items.push({ id: x.req.id, prio: x.req.prio, label: x.req.label, ts: x.req.ts, state: `Not accepted by the tower: ${x.err?.msg || 'unknown error'}`, pct: 0, ready: true });
+    for (const o of st.outbox || []) items.push({ id: o.id, prio: o.prio, label: o.label, ts: o.ts, state: 'Ждёт связи с сервером', pct: 0, waiting: true });
+    for (const x of st.rejected || []) items.push({ id: x.req.id, prio: x.req.prio, label: x.req.label, ts: x.req.ts, state: `Сервер не принял запрос: ${x.err?.msg || 'неизвестная ошибка'}`, pct: 0, ready: true });
     for (const it of tw?.items || []) {
       const f = it.files, n = f.length, c = s => f.filter(x => x.st === s).length;
       const del = c('delivered'), rdy = c('ready'), conv = c('converting'), fail = c('failed');
       if (del === n && Date.now() / 1000 - it.ts > 3 * 86400) continue;   // old and done
       const cellOK = it.cell || (st.cell || []).includes(it.id);
       let state;
-      if (del === n) state = 'In the car ✓';
-      else if (del + rdy + fail === n && rdy) state = st.downloading ? 'Copying to the car…' : st.phone && !cellOK ? 'Ready. Waiting for Wi-Fi to copy' : 'Ready, copying soon';
-      else if (conv || (tw.transcoding && it.prio === 'urgent')) state = `Converting · ${del + rdy} of ${n} done`;
-      else if (it.prio === 'regular') state = tw.transcoding ? `Next in line · ${del + rdy} of ${n} done` : `Waiting for the daily batch${tw.next_regular ? ' (' + when(tw.next_regular) + ')' : ''}`;
-      else state = 'Starting…';
-      if (fail) state += ` · ${fail} failed`;
+      if (del === n) state = 'В машине ✓';
+      else if (del + rdy + fail === n && rdy) state = st.downloading ? 'Копируем в машину…' : st.phone && !cellOK ? 'Готово. Ждём Wi-Fi для копирования' : 'Готово, скоро скопируем';
+      else if (conv || (tw.transcoding && it.prio === 'urgent')) state = `Конвертируем · готово ${del + rdy} из ${n}`;
+      else if (it.prio === 'regular') state = tw.transcoding ? `Следующий в очереди · готово ${del + rdy} из ${n}` : `Ждёт ежедневной пачки${tw.next_regular ? ' (' + when(tw.next_regular) + ')' : ''}`;
+      else state = 'Запускаем…';
+      if (fail) state += ` · с ошибкой: ${fail}`;
       items.push({ id: it.id, prio: it.prio, label: it.label, ts: it.ts, state, pct: Math.round(100 * (del + rdy) / n), done: del === n, ready: rdy > 0, cellOK });
     }
     const row = it => `<div class="rq-item"><div class="rq-name">${esc(it.label)}<small>${when(it.ts)}</small>
         <div style="font-size:14px;color:var(--text-dim);margin-top:4px">${esc(it.state)}</div>
         ${it.done ? '' : `<div class="rq-prog"><i style="width:${it.pct}%"></i></div>`}</div>
         ${it.done ? '' : `
-          ${it.ready && st.phone && !it.cellOK ? `<button class="rq-sbtn" data-a="cell" data-id="${it.id}">Use phone data</button>` : ''}
-          ${it.ready ? '' : `<button class="rq-sbtn" data-a="prio" data-p="${it.prio === 'urgent' ? 'regular' : 'urgent'}" data-id="${it.id}">${it.prio === 'urgent' ? 'Make regular' : 'Make urgent'}</button>`}
-          <button class="rq-sbtn" data-a="cancel" data-id="${it.id}">Cancel</button>`}</div>`;
+          ${it.ready && st.phone && !it.cellOK ? `<button class="rq-sbtn" data-a="cell" data-id="${it.id}">Через мобильный интернет</button>` : ''}
+          ${it.ready ? '' : `<button class="rq-sbtn" data-a="prio" data-p="${it.prio === 'urgent' ? 'regular' : 'urgent'}" data-id="${it.id}">${it.prio === 'urgent' ? 'Сделать обычным' : 'Сделать срочным'}</button>`}
+          <button class="rq-sbtn" data-a="cancel" data-id="${it.id}">Отменить</button>`}</div>`;
     items.sort((a, b) => a.ts - b.ts || String(a.id).localeCompare(String(b.id)));
     const urg = items.filter(i => i.prio === 'urgent'), reg = items.filter(i => i.prio === 'regular');
-    const reach = st.reason === 'unreachable' ? '<b>The tower isn\'t reachable right now.</b> New requests wait in the router and are sent automatically when the car has internet. '
+    const reach = st.reason === 'unreachable' ? '<b>Сервер сейчас недоступен.</b> Новые запросы ждут в роутере и отправятся сами, когда в машине появится интернет. '
       : '';
-    const gpu = tw ? (tw.transcoding ? 'The tower\'s GPUs are converting your requests now.' : tw.miner === 'on' ? 'The tower is busy with another GPU job. Urgent requests take the GPUs straight away; regular ones go in one daily batch.' : 'The tower\'s GPUs are idle.') : '';
-    body.innerHTML = `<div class="rq-q"><div class="rq-info">${reach}${gpu}${st.phone ? ' Finished files copy to the car over Wi-Fi, not your phone, unless you allow it.' : ''}</div>
-      <h3>Urgent</h3>${urg.length ? urg.map(row).join('') : '<div class="rq-empty">Nothing urgent.</div>'}
-      <h3>Regular · within 24 hours</h3>${reg.length ? reg.map(row).join('') : '<div class="rq-empty">Nothing waiting.</div>'}</div>`;
+    const gpu = tw ? (tw.transcoding ? 'Видеокарты сервера сейчас конвертируют ваши запросы.' : tw.miner === 'on' ? 'Видеокарты сервера заняты другой задачей. Срочные запросы забирают их сразу, обычные идут одной ежедневной пачкой.' : 'Видеокарты сервера свободны.') : '';
+    body.innerHTML = `<div class="rq-q"><div class="rq-info">${reach}${gpu}${st.phone ? ' Готовые файлы копируются в машину по Wi-Fi, а не через телефон, если вы не разрешили иное.' : ''}</div>
+      <h3>Срочные</h3>${urg.length ? urg.map(row).join('') : '<div class="rq-empty">Срочных нет.</div>'}
+      <h3>Обычные · в течение 24 часов</h3>${reg.length ? reg.map(row).join('') : '<div class="rq-empty">Ничего не ждёт.</div>'}</div>`;
     body.querySelectorAll('.rq-sbtn').forEach(b => b.onclick = async () => {
-      if (b.dataset.a === 'cancel' && !confirm('Cancel this request?')) return;
+      if (b.dataset.a === 'cancel' && !confirm('Отменить этот запрос?')) return;
       b.disabled = true;
       const qs = `a=${b.dataset.a}&id=${encodeURIComponent(b.dataset.id)}${b.dataset.p ? '&p=' + b.dataset.p : ''}`;
-      try { const r = await post(qs); if (r.ok === false) toast(r.msg || 'Failed'); } catch { toast('The router did not answer'); }
+      try { const r = await post(qs); if (r.ok === false) toast(r.msg || 'Ошибка'); } catch { toast('Роутер не ответил'); }
       loadStatus();
     });
   }

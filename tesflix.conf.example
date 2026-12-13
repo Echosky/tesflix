@@ -1,44 +1,43 @@
-# Tesflix settings: everything specific to one home, network or account lives here.
-# Copy to tesflix.conf (never committed) and fill in. Plain KEY=value lines, read by the shell
-# scripts, server.js, meta.py and add.ps1. Deploy copies it to the router (/etc/tesla/tesflix.conf)
-# and the tower (/boot/config/tesla-req/tesflix.conf).
+# Настройки Tesflix: здесь всё, что относится к конкретному дому, сети или учётной записи.
+# Скопируйте в tesflix.conf (он не попадает в git) и заполните. Обычные строки КЛЮЧ=значение; их читают
+# shell-скрипты, server.js, meta.py и add.ps1. Деплой копирует файл на роутер (/etc/tesla/tesflix.conf)
+# и на сервер (/boot/config/tesla-req/tesflix.conf).
 
-# ---------- media server ("tower", Unraid) ----------
-TOWER_SSH=tower                     # ssh alias for the server, used from the PC (see ~/.ssh/config)
-TOWER_LAN_IP=192.168.1.10           # its address on the home network
-HOME_WIFI_SSID=''            # home Wi-Fi name(s), e.g. 'MyWifi|MyWifi_EXT': with the two MACs below and the
-HOME_GATEWAY_MAC=         # tower's SSH host key, proves the car is home, so it talks to TOWER_LAN_IP
-TOWER_LAN_MAC=            # directly instead of over Tailscale. Leave empty to always use Tailscale.
-TOWER_TS_IP=100.64.0.10             # its Tailscale address (the car router reaches it over Tailscale)
-MEDIA_ROOT=/mnt/user/media          # holds "movies/<Title>/" and "tv shows/<Show>/Season N/"
-OUTBOX=/mnt/cache/tesla_outbox      # converted files wait here (a cache/SSD share)
+# ---------- медиасервер («tower», Unraid) ----------
+TOWER_SSH=tower                     # ssh-имя сервера для ПК (см. ~/.ssh/config)
+TOWER_LAN_IP=192.168.1.10           # адрес сервера в домашней сети
+HOME_WIFI_SSID=''            # имя домашнего Wi-Fi (можно несколько: 'MyWifi|MyWifi_EXT'). Вместе с двумя MAC ниже
+HOME_GATEWAY_MAC=         # и SSH-ключом сервера доказывает, что машина дома: тогда роутер ходит на TOWER_LAN_IP
+TOWER_LAN_MAC=            # напрямую, без Tailscale. Оставьте пустым, чтобы всегда использовать Tailscale.
+TOWER_TS_IP=100.64.0.10             # адрес в Tailscale (роутер в машине ходит к серверу через Tailscale)
+MEDIA_ROOT=/mnt/user/media          # здесь лежат "movies/<Название>/" и "tv shows/<Сериал>/Season N/"
+OUTBOX=/mnt/cache/tesla_outbox      # сюда складываются сконвертированные файлы (общая папка на кэше/SSD)
 SONARR_DB=/mnt/user/appdata/sonarr/sonarr.db
 RADARR_DB=/mnt/user/appdata/radarr/radarr.db
-GPUS=2                              # NVENC GPUs to use, numbered 0..GPUS-1
-REG_HOUR=9                          # regular requests: daily batch start hour (local time)
+GPUS=2                              # сколько видеокарт NVENC использовать, номера 0..GPUS-1
+REG_HOUR=9                          # обычные запросы: час начала ежедневной пачки (местное время)
 
-# Optional GPU hand-off: something else that uses the GPUs when Tesflix doesn't (a miner, a game
-# server...). GPU_HANDOFF_SCRIPT is called with "off" before transcoding and "on" afterwards, and
-# GPU_HANDOFF_MODE_FILE holds "on" or "off" (it is only restarted if it was on). Leave empty if none.
+# Необязательная «передача видеокарт»: другая задача, которая занимает GPU, пока они не нужны Tesflix
+# (майнер, игровой сервер...). GPU_HANDOFF_SCRIPT вызывается с "off" перед конвертацией и с "on" после,
+# а в GPU_HANDOFF_MODE_FILE записано "on" или "off" (задача перезапускается, только если была включена).
+# Оставьте пустым, если такой задачи нет.
 GPU_HANDOFF_SCRIPT=
 GPU_HANDOFF_MODE_FILE=
 GPU_HANDOFF_CONTAINER=
 
-# ---------- car router (OpenWrt) ----------
-ROUTER_SSH=router                   # ssh alias on the car's own Wi-Fi / cable
-ROUTER_TS_SSH=router-ts             # ssh alias over Tailscale (deploy default)
+# ---------- роутер в машине (OpenWrt) ----------
+ROUTER_SSH=router                   # ssh-имя через Wi-Fi машины / кабель
+ROUTER_TS_SSH=router-ts             # ssh-имя через Tailscale (по умолчанию для деплоя)
 ROUTER_LAN_IP=192.168.8.1
-LAN_NAME=CarNet                     # the car Wi-Fi's name, shown in the Travel page and skipped in scans
-PHONE_HOTSPOT_MATCH='iphone|android|pixel|galaxy|hotspot'   # uplink names treated as metered phone data
+LAN_NAME=CarNet                     # имя Wi-Fi машины: показывается на странице Travel и скрывается при поиске сетей
+PHONE_HOTSPOT_MATCH='iphone|android|pixel|galaxy|hotspot'   # имена точек доступа, которые считаются мобильным трафиком
 
-# ---------- home page cards (empty = card hidden) ----------
+# ---------- карточки главного экрана (пусто = карточка скрыта) ----------
 PLEX_URL='http://192.168.1.10:32400/web/index.html#!/'
 READECK_URL=http://192.168.1.10:7999/
-COPILOT_NAME=''              # card title (default: Copilot)
+COPILOT_NAME=''              # название карточки (по умолчанию «Помощник»)
 COPILOT_URL=
 
-# ---------- PC (Git Bash paths) ----------
-PC_MEDIA=/c/Users/me/TeslaMedia     # the car SSD's contents are mirrored here
-PC_WORK=/c/Users/me/TeslaWork       # scratch space for PC-side encodes
-
-
+# ---------- ПК (пути Git Bash) ----------
+PC_MEDIA=/c/Users/me/TeslaMedia     # здесь зеркало содержимого SSD машины
+PC_WORK=/c/Users/me/TeslaWork       # временная папка для конвертации на ПК
