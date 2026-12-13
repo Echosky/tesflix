@@ -1,0 +1,13 @@
+# private settings and secrets
+tesflix.conf
+*.token
+
+# generated or personal
+webapp/site.js
+webapp/library.json
+webapp/meta.json
+webapp/*.mp4
+webapp/*.jpg
+readeck-queue/
+router-backup*
+demo/site-*/

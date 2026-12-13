@@ -1,0 +1,44 @@
+# Tesflix settings: everything specific to one home, network or account lives here.
+# Copy to tesflix.conf (never committed) and fill in. Plain KEY=value lines, read by the shell
+# scripts, server.js, meta.py and add.ps1. Deploy copies it to the router (/etc/tesla/tesflix.conf)
+# and the tower (/boot/config/tesla-req/tesflix.conf).
+
+# ---------- media server ("tower", Unraid) ----------
+TOWER_SSH=tower                     # ssh alias for the server, used from the PC (see ~/.ssh/config)
+TOWER_LAN_IP=192.168.1.10           # its address on the home network
+HOME_WIFI_SSID=''            # home Wi-Fi name(s), e.g. 'MyWifi|MyWifi_EXT': with the two MACs below and the
+HOME_GATEWAY_MAC=         # tower's SSH host key, proves the car is home, so it talks to TOWER_LAN_IP
+TOWER_LAN_MAC=            # directly instead of over Tailscale. Leave empty to always use Tailscale.
+TOWER_TS_IP=100.64.0.10             # its Tailscale address (the car router reaches it over Tailscale)
+MEDIA_ROOT=/mnt/user/media          # holds "movies/<Title>/" and "tv shows/<Show>/Season N/"
+OUTBOX=/mnt/cache/tesla_outbox      # converted files wait here (a cache/SSD share)
+SONARR_DB=/mnt/user/appdata/sonarr/sonarr.db
+RADARR_DB=/mnt/user/appdata/radarr/radarr.db
+GPUS=2                              # NVENC GPUs to use, numbered 0..GPUS-1
+REG_HOUR=9                          # regular requests: daily batch start hour (local time)
+
+# Optional GPU hand-off: something else that uses the GPUs when Tesflix doesn't (a miner, a game
+# server...). GPU_HANDOFF_SCRIPT is called with "off" before transcoding and "on" afterwards, and
+# GPU_HANDOFF_MODE_FILE holds "on" or "off" (it is only restarted if it was on). Leave empty if none.
+GPU_HANDOFF_SCRIPT=
+GPU_HANDOFF_MODE_FILE=
+GPU_HANDOFF_CONTAINER=
+
+# ---------- car router (OpenWrt) ----------
+ROUTER_SSH=router                   # ssh alias on the car's own Wi-Fi / cable
+ROUTER_TS_SSH=router-ts             # ssh alias over Tailscale (deploy default)
+ROUTER_LAN_IP=192.168.8.1
+LAN_NAME=CarNet                     # the car Wi-Fi's name, shown in the Travel page and skipped in scans
+PHONE_HOTSPOT_MATCH='iphone|android|pixel|galaxy|hotspot'   # uplink names treated as metered phone data
+
+# ---------- home page cards (empty = card hidden) ----------
+PLEX_URL='http://192.168.1.10:32400/web/index.html#!/'
+READECK_URL=http://192.168.1.10:7999/
+COPILOT_NAME=''              # card title (default: Copilot)
+COPILOT_URL=
+
+# ---------- PC (Git Bash paths) ----------
+PC_MEDIA=/c/Users/me/TeslaMedia     # the car SSD's contents are mirrored here
+PC_WORK=/c/Users/me/TeslaWork       # scratch space for PC-side encodes
+
+
