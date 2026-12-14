@@ -260,15 +260,77 @@ done
 uci set travelmate.global.trm_debug='0'
 [ -n "$(uci changes travelmate)" ] && { uci commit travelmate; /etc/init.d/travelmate restart; }
 
-# ---------- Flux as the landing page; prefer saved Wi-Fi over the phone hotspot ----------
-if [ -f /www/flux-home.html ]; then
-  uci set uhttpd.main.index_page='flux-home.html'; uci commit uhttpd; /etc/init.d/uhttpd reload
+# ---------- Landing page: netui when installed (with Tesflix/Travel buttons), else Flux ----------
+# Prefer saved Wi-Fi over the phone hotspot.
+if [ -f /www/netui/index.html ]; then
+  # netui upgrades replace index.html, so the button script tag is re-added on every run
+  [ -f /www/netui/tesla-bar.js ] && ! grep -q tesla-bar.js /www/netui/index.html && \
+    sed -i 's#</body>#  <script src="./tesla-bar.js" defer></script>\n  </body>#' /www/netui/index.html
+  echo '<!DOCTYPE html><meta charset="utf-8"><meta http-equiv="refresh" content="0; URL=/netui/"><title>netui</title><a href="/netui/">Open netui</a>' > /www/netui-home.html
+  LAND=netui-home.html
+elif [ -f /www/flux-home.html ]; then
+  LAND=flux-home.html
+fi
+if [ -n "${LAND:-}" ] && [ "$(uci -q get uhttpd.main.index_page)" != "$LAND" ]; then
+  uci set uhttpd.main.index_page="$LAND"; uci commit uhttpd; /etc/init.d/uhttpd reload
 fi
 uci set travelmate.global.trm_proactive='1'; uci commit travelmate
 
-# ---------- Flux plugins: Travel, Topology and Tesla Home (deploy-router.sh copies the scripts) ----------
+# ---------- tesflix.lan: a name the Tesla browser will open ----------
+# The car's browser refuses private addresses (192.168.x, 10.x, 172.16-31.x) before sending anything,
+# so tesflix.lan resolves to 240.3.3.4 (reserved, not private) and the router redirects that address to itself.
+mkdir -p /usr/share/nftables.d/chain-pre/dstnat
+cat > /usr/share/nftables.d/chain-pre/dstnat/30-tesla-name.nft <<EOF
+ip daddr 240.3.3.4 tcp dport 80 counter dnat ip to ${ROUTER_LAN_IP:-192.168.8.1}:8080 comment "tesla-name"
+ip daddr 240.3.3.4 tcp dport { 8080, 32400, 7999 } counter dnat ip to ${ROUTER_LAN_IP:-192.168.8.1} comment "tesla-name"
+EOF
+nft list chain inet fw4 dstnat 2>/dev/null | grep -q "32400" || /etc/init.d/firewall reload >/dev/null 2>&1
+# Plex and Readeck on the tower, proxied so the car opens them as tesflix.lan:32400 / :7999 (home.html
+# rewrites the tile links). TOWER_LAN_IP goes direct on home Wi-Fi (rule 5200) and over Tailscale elsewhere.
+cat > /etc/nginx/conf.d/tesla-tower.conf <<EOF
+map \$http_upgrade \$tower_conn { default upgrade; "" close; }
+server {
+    listen 32400;
+    client_max_body_size 0;
+    location / {
+        proxy_pass http://$TOWER_LAN_IP:32400;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$tower_conn;
+        proxy_buffering off;
+        proxy_connect_timeout 8s;
+        proxy_read_timeout 3600s;
+    }
+}
+server {
+    listen 7999;
+    client_max_body_size 32m;
+    location / {
+        proxy_pass http://$TOWER_LAN_IP:7999;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection \$tower_conn;
+        proxy_buffering off;
+        proxy_connect_timeout 8s;
+        proxy_read_timeout 300s;
+    }
+}
+EOF
+nginx -t >/dev/null 2>&1 && /etc/init.d/nginx reload
+if ! uci -q get dhcp.@dnsmasq[0].address | grep -q "/tesflix.lan/"; then
+  uci add_list dhcp.@dnsmasq[0].address='/tesflix.lan/240.3.3.4'; uci commit dhcp; /etc/init.d/dnsmasq reload
+fi
+
+# ---------- Topologifi retired (netui has its own topology page) ----------
+apk info -e luci-app-topologifi >/dev/null 2>&1 && apk del luci-app-topologifi >/dev/null 2>&1
+rm -rf /www/flux/plugins/topology
+[ -f /www/flux/plugins/index.json ] && sed -i '/"id": "topology"/d' /www/flux/plugins/index.json
+
+# ---------- Flux plugins: Travel and Tesla Home (deploy-router.sh copies the scripts) ----------
 IDX=/www/flux/plugins/index.json
-for p in travel topology tesla-home; do
+for p in travel tesla-home; do
   if [ -f "$IDX" ] && [ -f /www/flux/plugins/$p/$p.js ] && ! grep -q "\"$p\"" "$IDX"; then
     sed -i "s#\"plugins\": \\[#\"plugins\": [\\n    { \"id\": \"$p\", \"entry\": \"$p/$p.js\" },#" "$IDX"
   fi

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0 (2026-12-14)
+
+**Car**
+- `http://tesflix.lan/`: the Tesla browser refuses private addresses, so the router answers on a name that
+  points to a non-private address (240.3.3.4) and redirects it to itself.
+- Plex and Readeck cards open through the router (ports 32400 and 7999), at home and away.
+- Chrome button below the cards: an address box (open a page, or add it) and your own favorites list,
+  with drag to reorder and swipe left to remove.
+- GO FULLSCREEN: opens the home page through YouTube's redirect, which hides the car's address bar.
+
+**Router**
+- netui is the landing page when installed, with Tesflix and Travel buttons; router-fix.sh re-adds them after netui updates.
+- Topologifi and the Flux Topology page are removed (netui has a topology view).
+
 ## 1.0.0 (2026-12-12)
 
 First public release.
