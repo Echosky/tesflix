@@ -150,6 +150,21 @@ T = {
     ("'Loading stream...'", "'Загружаем трансляцию...'"), ("'No internet: '", "'Нет интернета: '"),
     ("'This browser cannot play live HLS.'", "'Этот браузер не умеет воспроизводить HLS.'"),
     ("'Network hiccup, retrying...'", "'Сбой сети, пробуем снова...'"), ("'Stream error: '", "'Ошибка трансляции: '"),
+    # Chrome button (address box and favorites) and GO FULLSCREEN
+    ('>GO FULLSCREEN<', '>НА ВЕСЬ ЭКРАН<'),
+    ('aria-label="Browser: address and favorites"', 'aria-label="Браузер: адрес и избранное"'),
+    ('placeholder="Search or type a web address"', 'placeholder="Поиск или веб-адрес"'), ('>Go<', '>Открыть<'),
+    ('aria-label="Add to favorites" title="Add to favorites"', 'aria-label="В избранное" title="В избранное"'),
+    ('>Drag a favorite up or down to move it &middot; swipe left to remove<',
+     '>Перетащите вверх или вниз, чтобы переместить &middot; смахните влево, чтобы удалить<'),
+    ("'Drag a favorite up or down to move it \\u00b7 swipe left to remove'",
+     "'Перетащите вверх или вниз, чтобы переместить \\u00b7 смахните влево, чтобы удалить'"),
+    ('>Favorites<', '>Избранное<'), ('">Remove</button>', '">Удалить</button>'),
+    ('No favorites yet: type an address above and tap +.', 'Избранного пока нет: введите адрес выше и нажмите +.'),
+    ('`Removed ${f.name}.`', '`Удалено: ${f.name}.`'), ('`Added ${name}.`', '`Добавлено: ${name}.`'),
+    ("'Type a web address first, then tap +.'", "'Сначала введите веб-адрес, затем нажмите +.'"),
+    ("'Type a web address (like example.com), not a search.'", "'Введите веб-адрес (например, example.com), а не поисковый запрос.'"),
+    ("'Already in your favorites.'", "'Уже в избранном.'"),
 ],
 }
 

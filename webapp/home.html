@@ -91,6 +91,35 @@ button{font-family:inherit}
 .player-status{position:absolute;bottom:20px;left:20px;font-size:12px;color:rgba(255,255,255,.5);z-index:2}
 
 @media(max-width:640px){.cols{grid-template-columns:1fr}}
+/* Below the cards: Chrome button (address box + favorites popup) and GO FULLSCREEN */
+.under{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:34px}
+.chrome-btn{width:64px;height:64px;border-radius:50%;border:none;background:#181818;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 18px #0008;transition:transform .2s}
+.chrome-btn:active{transform:scale(.94)}
+.chrome-btn svg{width:46px;height:46px}
+.fs-btn{border:none;border-radius:30px;padding:16px 40px;background:#e50914;color:#fff;font-size:17px;font-weight:800;letter-spacing:1.5px;cursor:pointer;box-shadow:0 4px 18px #e5091455}
+.fs-btn:active{transform:scale(.97)}
+.pop{position:fixed;inset:0;background:#000b;z-index:800;display:none;align-items:flex-start;justify-content:center;padding-top:8vh}
+.pop.open{display:flex}
+.pop-card{width:min(640px,92vw);max-height:80vh;display:flex;flex-direction:column;background:#161616;border:1px solid #2a2a2a;border-radius:18px;padding:16px;gap:12px;box-shadow:0 20px 60px #000}
+.pop-url{display:flex;gap:8px}
+.pop-url input{flex:1;min-width:0;height:52px;border-radius:26px;border:1px solid #333;background:#0a0a0a;color:#fff;padding:0 20px;font-size:18px}
+.pop-url input:focus{outline:none;border-color:#4285f4}
+.pop-url button{height:52px;padding:0 24px;border-radius:26px;border:none;background:#4285f4;color:#fff;font-size:17px;font-weight:700;cursor:pointer}
+.pop h4{font-size:12px;letter-spacing:1.5px;color:#888;text-transform:uppercase;margin:4px 4px 0}
+.pop-favs{overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.pop-fav{display:flex;align-items:center;gap:14px;padding:10px;border-radius:10px;color:#fff;text-decoration:none;font-size:16px;background:none;border:none;cursor:pointer;text-align:left;width:100%}
+.pop-fav:hover,.pop-fav:active{background:#262626}
+.pop-fav small{display:block;color:#777;font-size:12px;margin-top:1px}
+.pop-url .add{background:#2a2a2a;font-size:28px;font-weight:400;width:52px;padding:0;flex-shrink:0}
+.pf-row{position:relative;overflow:hidden;border-radius:10px;flex-shrink:0}
+.pf-row.dragging{z-index:2;box-shadow:0 6px 20px #000c}
+.pf-del{position:absolute;top:0;right:0;bottom:0;width:96px;border:none;background:#d93025;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.pf-slide{position:relative;display:flex;align-items:center;background:#161616;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s;cursor:grab}
+.pf-row.dragging .pf-slide{background:#262626}
+.pf-slide.moving{transition:none}
+.pf-slide .pop-fav{flex:1;min-width:0}
+.pf-handle{width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:#666;font-size:22px;cursor:grab;touch-action:none;flex-shrink:0}
+.pop-tip{font-size:11px;color:#666;margin:0 4px}
 </style>
 </head><body>
 
@@ -100,6 +129,23 @@ button{font-family:inherit}
 
 <div class="clock" id="clock"></div>
 <div class="grid" id="grid"></div>
+<div class="under">
+  <button class="chrome-btn" onclick="openPop()" aria-label="Browser: address and favorites"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="22" fill="#db4437"/><path d="M24 24 L43.05 13 A22 22 0 0 1 24 46 Z" fill="#f4b400"/><path d="M24 24 L24 46 A22 22 0 0 1 4.95 13 Z" fill="#0f9d58"/><circle cx="24" cy="24" r="10" fill="#fff"/><circle cx="24" cy="24" r="7.5" fill="#4285f4"/></svg></button>
+  <button class="fs-btn" onclick="goFullscreen()">GO FULLSCREEN</button>
+</div>
+<div class="pop" id="pop" onclick="if (event.target === this) closePop()">
+  <div class="pop-card">
+    <form class="pop-url" onsubmit="goUrl(event)">
+      <input id="popUrl" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search or type a web address">
+      <button type="submit">Go</button>
+      <button type="button" class="add" onclick="addFromBox()" aria-label="Add to favorites" title="Add to favorites">+</button>
+    </form>
+    <div class="pop-tip" id="popMsg">Drag a favorite up or down to move it &middot; swipe left to remove</div>
+    <h4>Favorites</h4>
+    <div class="pop-favs" id="popFavs"></div>
+  </div>
+</div>
+
 
 <div class="settings" id="settings">
   <div class="set-head">
@@ -165,10 +211,17 @@ button{font-family:inherit}
 <script src="site.js"></script>
 <script>
 const SITE = window.SITE || {};   // site.js is written by deploy-router.sh from tesflix.conf
+// The car browser refuses private addresses, so tower apps go through the router's proxies
+// (nginx :32400 Plex, :7999 Readeck) under whatever name this page came from (tesflix.lan).
+// Left alone on the PC demo server (localhost).
+const viaRouter = u => {
+  if (!u || /^(localhost|127\.)/.test(location.hostname)) return u;
+  try { const x = new URL(u); x.hostname = location.hostname; return x.href; } catch (e) { return u; }
+};
 const ROAD_SVG = '<svg viewBox="0 0 64 64" width="30" height="30" fill="none"><path d="M32 8L8 56h48L32 8z" stroke="#4fc3f7" stroke-width="3"/><path d="M32 20v20M32 44v4" stroke="#4fc3f7" stroke-width="3" stroke-linecap="round"/></svg>';
 
 const CATALOG = [
-  { id: 'plex', name: 'Plex', sub: 'Full media library', href: SITE.plexUrl, newTab: true,
+  { id: 'plex', name: 'Plex', sub: 'Full media library', href: viaRouter(SITE.plexUrl), newTab: true,
     accent: '#e5a00d', hero: { bg: '#1e1e1e', img: 'plex.jpg', imgH: '70%' }, icon: { img: 'plex.jpg' } },
   { id: 'tesflix', name: 'Tesflix', sub: 'Tesla-optimized library', href: '/index.html#intro',
     accent: '#e50914', hero: { bg: 'linear-gradient(135deg,#1a0a0a,#2d0a0a)', text: 'TESFLIX', color: '#e50914', tag: 'Local Streaming' },
@@ -182,7 +235,7 @@ const CATALOG = [
   { id: 'copilot', name: SITE.copilotName || 'Copilot', sub: 'Drive assistant', href: SITE.copilotUrl, newTab: true,
     accent: '#4fc3f7', hero: { bg: 'linear-gradient(135deg,#0f2027,#203a43 50%,#2c5364)', svg: ROAD_SVG, text: (SITE.copilotName || 'Copilot').toUpperCase(), color: '#4fc3f7', size: 28, tag: 'Drive Assistant' },
     icon: { text: '17', bg: '#4fc3f7', color: '#0f2027' } },
-  { id: 'readeck', name: 'readeck ra_full', sub: 'Saved articles, read aloud', href: SITE.readeckUrl, newTab: true,
+  { id: 'readeck', name: 'readeck ra_full', sub: 'Saved articles, read aloud', href: viaRouter(SITE.readeckUrl), newTab: true,
     accent: '#1ea0b4', hero: { bg: '#fff', img: 'readeck.png', imgH: '32%' },
     icon: { text: 'R', bg: '#064c5c', color: '#7fd8e6' } },
 ].filter(a => !('href' in a) || a.href);   // cards without a configured address are hidden
@@ -436,8 +489,133 @@ function setStatus(msg) {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (overlay.classList.contains('open')) stopPlayer();
+  else if (document.getElementById('pop').classList.contains('open')) closePop();
   else if (document.getElementById('settings').classList.contains('open')) closeSettings();
 });
+
+// Chrome button: an address box and the browser's own favorites list (kept apart from the home tiles).
+// Everything opens in this window, so a fullscreen page stays fullscreen.
+let favs = loadJSON('browser.favs', []);   // [{ id, name, url }]
+const saveFavs = () => localStorage.setItem('browser.favs', JSON.stringify(favs));
+const favName = u => u.hostname.replace(/^www\./, '').split('.')[0].replace(/^./, c => c.toUpperCase());
+function favIcon(f) {
+  const hue = [...f.name].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+  return `<div class="card-icon" style="background:hsl(${hue},60%,45%);color:#fff">${esc(f.name[0] || '?')}</div>`;
+}
+function openPop() {
+  renderPop();
+  document.getElementById('popMsg').textContent = 'Drag a favorite up or down to move it \u00b7 swipe left to remove';
+  document.getElementById('pop').classList.add('open');
+}
+function renderPop() {
+  document.getElementById('popFavs').innerHTML = favs.length ? favs.map(f => {
+    let host = f.url; try { host = new URL(f.url).host; } catch (_) {}
+    return `<div class="pf-row" data-id="${esc(f.id)}"><button class="pf-del" data-del="${esc(f.id)}">Remove</button>`
+         + `<div class="pf-slide"><a class="pop-fav" href="${esc(f.url)}" draggable="false">${favIcon(f)}<span>${esc(f.name)}<small>${esc(host)}</small></span></a>`
+         + `<span class="pf-handle" aria-hidden="true">&#8801;</span></div></div>`;
+  }).join('') : '<div class="pop-tip">No favorites yet: type an address above and tap +.</div>';
+}
+function closePop() { document.getElementById('pop').classList.remove('open'); }
+const favList = document.getElementById('popFavs');
+let swiped = false;   // a swipe or drag just happened: swallow the click that follows
+favList.addEventListener('click', e => {
+  if (swiped) { e.preventDefault(); e.stopPropagation(); swiped = false; return; }
+  const del = e.target.closest('[data-del]');
+  if (del) { removeFav(del.dataset.del); return; }
+  const open = favList.querySelector('.pf-slide.open');
+  if (open) { open.classList.remove('open'); open.style.transform = ''; e.preventDefault(); }
+}, true);
+// Press on a favorite and move: sideways shows Remove, up or down moves it in the list.
+favList.addEventListener('pointerdown', e => {
+  const slide = e.target.closest('.pf-slide');
+  if (!slide || e.button > 0) return;
+  const row = slide.parentElement;
+  const x0 = e.clientX, y0 = e.clientY, base = slide.classList.contains('open') ? -96 : 0;
+  let dx = 0, mode = null;
+  const move = ev => {
+    dx = ev.clientX - x0;
+    const dy = ev.clientY - y0;
+    if (!mode) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      mode = Math.abs(dx) > Math.abs(dy) ? 'swipe' : 'drag';
+      swiped = true;
+      if (mode === 'drag') row.classList.add('dragging');
+    }
+    ev.preventDefault();
+    if (mode === 'swipe') {
+      slide.classList.add('moving');
+      slide.style.transform = `translateX(${Math.max(-96, Math.min(0, base + dx))}px)`;
+      return;
+    }
+    for (const r of favList.querySelectorAll('.pf-row')) {
+      if (r === row) continue;
+      const b = r.getBoundingClientRect();
+      if (ev.clientY > b.top && ev.clientY < b.bottom) {
+        favList.insertBefore(row, ev.clientY < b.top + b.height / 2 ? r : r.nextSibling);
+        break;
+      }
+    }
+  };
+  const up = () => {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+    if (mode === 'swipe') {
+      slide.classList.remove('moving');
+      const opened = base + dx < -40;
+      favList.querySelectorAll('.pf-slide.open').forEach(s => { if (s !== slide) { s.classList.remove('open'); s.style.transform = ''; } });
+      slide.classList.toggle('open', opened);
+      slide.style.transform = opened ? 'translateX(-96px)' : '';
+    } else if (mode === 'drag') {
+      row.classList.remove('dragging');
+      const ids = [...favList.querySelectorAll('.pf-row')].map(r => r.dataset.id);
+      favs = ids.map(id => favs.find(f => f.id === id)).filter(Boolean);
+      saveFavs();
+    }
+    if (mode) setTimeout(() => { swiped = false; }, 50);
+  };
+  addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+favList.addEventListener('dragstart', e => e.preventDefault());
+function removeFav(id) {
+  const f = favs.find(x => x.id === id);
+  favs = favs.filter(x => x.id !== id);
+  saveFavs(); renderPop();
+  document.getElementById('popMsg').textContent = f ? `Removed ${f.name}.` : '';
+}
+// The address box: Go opens it, + adds it to the favorites.
+function addFromBox() {
+  const box = document.getElementById('popUrl'), msg = document.getElementById('popMsg');
+  let url;
+  try { url = new URL(toUrl(box.value)); } catch (_) { msg.textContent = 'Type a web address first, then tap +.'; return; }
+  if (url.hostname === 'www.google.com' && url.pathname === '/search') { msg.textContent = 'Type a web address (like example.com), not a search.'; return; }
+  if (favs.some(f => f.url === url.href)) { msg.textContent = 'Already in your favorites.'; return; }
+  const name = favName(url);
+  favs.push({ id: 'f' + Date.now(), name, url: url.href });
+  saveFavs(); renderPop();
+  box.value = '';
+  msg.textContent = `Added ${name}.`;
+  favList.scrollTop = favList.scrollHeight;
+}
+// A web address (has a dot or a port, no spaces) opens as typed; anything else is a Google search.
+function toUrl(text) {
+  const t = text.trim();
+  if (!t) return null;
+  if (/^https?:\/\//i.test(t)) return t;
+  if (!/\s/.test(t) && /^[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$|^[\w-]+:\d+(\/.*)?$/.test(t)) {
+    // Names that only exist on the car router have no HTTPS
+    return (/^(tesflix\.lan|[\w-]+\.lan)(:|\/|$)/i.test(t) ? 'http://' : 'https://') + t;
+  }
+  return 'https://www.google.com/search?q=' + encodeURIComponent(t);
+}
+function goUrl(e) {
+  e.preventDefault();
+  const u = toUrl(document.getElementById('popUrl').value);
+  if (u) location.href = u;
+}
+// The car shows a page without its address bar when it is opened through YouTube's redirect page
+// (tap "Go to site" there). Needs internet; the Chrome button stands in for the missing address bar.
+function goFullscreen() {
+  location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent('http://tesflix.lan/');
+}
 
 renderHome();
 </script>

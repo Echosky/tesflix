@@ -29,10 +29,12 @@ files=(); for f in meta.json index.html home.html admin.html intro.js scan.sh pl
 scp -O -q -o BatchMode=yes "${files[@]}" "$H:/www/tesla/"
 echo "webapp files copied"
 # Flux plugins (only when Flux is installed); router-fix.sh registers them
-for p in travel:flux-travel topology:flux-topology tesla-home:flux-home; do
+for p in travel:flux-travel tesla-home:flux-home; do
   id=${p%%:*}; src=${p#*:}
   "${SSH[@]}" "[ -d /www/flux/plugins ] && mkdir -p /www/flux/plugins/$id && cat > /www/flux/plugins/$id/$id.js" < "$(dirname "$0")/router/$src.js" && echo "flux plugin $id copied"
 done
+# Tesflix/Travel buttons on netui's pages (only when netui is installed); router-fix.sh adds the <script> tag
+"${SSH[@]}" "[ -d /www/netui ] && cat > /www/netui/tesla-bar.js" < "$(dirname "$0")/router/netui-bar.js" && echo "netui buttons copied"
 
 # Router config (updates API, DNS logging, nginx); safe to re-run
 # Tesflix requests relay (router-fix.sh links it and adds the cron job)

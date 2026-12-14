@@ -105,6 +105,8 @@ Open it in any browser; a window about the size of the car screen (1280 × 800) 
 - Picks its uplink by itself: Ethernet (e.g. Starlink), home Wi-Fi, phone hotspot, hotel
 - Talks to the server directly on the home LAN, after proving it's home; Tailscale everywhere else
 - Ad-block list refreshes that skip phone data
+- Answers as `tesflix.lan`, because the Tesla browser refuses private addresses like `192.168.8.1`
+- Plex and Readeck from the server, passed through the router so the car can open them
 
 </td></tr>
 <tr><td valign="top">
@@ -112,6 +114,8 @@ Open it in any browser; a window about the size of the car screen (1280 × 800) 
 ### 🏠 Home page
 - Cards for Tesflix, Plex, live streams and your own links
 - Cards with no address in the settings are hidden
+- Chrome button: an address box and your own favorites (drag to reorder, swipe left to remove)
+- GO FULLSCREEN: reopens the page without the car's address bar
 
 </td><td valign="top">
 
@@ -166,6 +170,7 @@ a USB SSD, and an Unraid server with an NVIDIA GPU. Tailscale on both is recomme
 6. **Optional: direct home path.** Fill in `HOME_WIFI_SSID`, `HOME_GATEWAY_MAC` and `TOWER_LAN_MAC`.
    On home Wi-Fi the router then skips Tailscale, but only when the Wi-Fi name, both MACs and the
    server's host key all match. `tesla-req home` on the router shows the verdict.
+7. **In the car:** join the router's Wi-Fi and open `http://tesflix.lan/` (type the `http://`), then bookmark it.
 
 ## FAQ
 
@@ -191,6 +196,19 @@ The Tesla browser plays H.264 video with AAC audio in MP4 reliably; many files o
 
 The router side is plain OpenWrt (nginx, travelmate, ucode), so other OpenWrt routers with USB should work.
 The server side is shell scripts and Docker; it's written for Unraid paths but not tied to Unraid otherwise.
+</details>
+
+<details><summary><b>Why tesflix.lan and not the router's address?</b></summary>
+
+The Tesla browser won't open private addresses (`192.168.x.x`, `10.x.x.x`, `172.16–31.x.x`); the request never
+leaves the car. The router's DNS answers `tesflix.lan` with `240.3.3.4`, which isn't private, and the router
+redirects that address to itself. Plex and Readeck links on the home page go through the router the same way.
+</details>
+
+<details><summary><b>How does GO FULLSCREEN work?</b></summary>
+
+It opens the home page through YouTube's redirect page; tap *Go to site* there and the car shows the page
+without its address bar. It needs internet. The Chrome button below the cards stands in for the address bar.
 </details>
 
 <details><summary><b>What about Starlink?</b></summary>
