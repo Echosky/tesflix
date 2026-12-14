@@ -274,7 +274,19 @@ fi
 if [ -n "${LAND:-}" ] && [ "$(uci -q get uhttpd.main.index_page)" != "$LAND" ]; then
   uci set uhttpd.main.index_page="$LAND"; uci commit uhttpd; /etc/init.d/uhttpd reload
 fi
-uci set travelmate.global.trm_proactive='1'; uci commit travelmate
+# netui's own login (rpcd section "netui") may use Settings > Travel (tesla-bar.js); takes effect at next sign-in
+if uci -q get rpcd.netui >/dev/null && [ -f /usr/share/rpcd/acl.d/tesla-travel.json ] && \
+   ! uci -q get rpcd.netui.read | grep -qw tesla-travel; then
+  for k in read write; do
+    v=$(uci -q get rpcd.netui.$k); uci -q delete rpcd.netui.$k
+    for g in ${v:-netui} tesla-travel; do uci add_list rpcd.netui.$k="$g"; done
+  done
+  uci commit rpcd; /etc/init.d/rpcd reload
+fi
+# Prefer saved Wi-Fi over the phone: set once, then Settings > Travel owns the choice
+if [ ! -f /etc/tesla/.proactive-default ]; then
+  uci set travelmate.global.trm_proactive='1'; uci commit travelmate; touch /etc/tesla/.proactive-default
+fi
 
 # ---------- tesflix.lan: a name the Tesla browser will open ----------
 # The car's browser refuses private addresses (192.168.x, 10.x, 172.16-31.x) before sending anything,

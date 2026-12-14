@@ -13,6 +13,8 @@
 **Router**
 - netui is the landing page when installed, with Tesflix and Travel buttons; router-fix.sh re-adds them after netui updates.
 - Topologifi and the Flux Topology page are removed (netui has a topology view).
+- Settings > Travel in netui: the travel controls (saved networks, scan and join, sign-in page check, MAC borrowing,
+  options) as a netui page, using netui's own sign-in. router-fix.sh no longer resets the phone-avoidance option.
 
 ## 1.0.0 (2026-12-12)
 

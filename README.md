@@ -105,6 +105,7 @@ Open it in any browser; a window about the size of the car screen (1280 × 800) 
 - Picks its uplink by itself: Ethernet (e.g. Starlink), home Wi-Fi, phone hotspot, hotel
 - Talks to the server directly on the home LAN, after proving it's home; Tailscale everywhere else
 - Ad-block list refreshes that skip phone data
+- Settings > Travel inside netui: hotel/phone Wi-Fi, sign-in page check, MAC borrowing
 - Answers as `tesflix.lan`, because the Tesla browser refuses private addresses like `192.168.8.1`
 - Plex and Readeck from the server, passed through the router so the car can open them
 
